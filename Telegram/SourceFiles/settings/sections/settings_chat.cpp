@@ -2160,7 +2160,7 @@ void SetupThemeSettings(
 		HighlightRegistry *highlights) {
 	AddButtonWithIcon(
 		container,
-		rpl::single(QStringLiteral("Oxygen Theme Studio")),
+		rpl::single(Oxygen::L("Oxygen Theme Studio", "Студия тем Oxygen")),
 		st::settingsButton,
 		{ &st::menuIconPalette }
 	)->addClickHandler([=] {
@@ -2169,7 +2169,7 @@ void SetupThemeSettings(
 			Oxygen::Runtime::Active(),
 			[](const Oxygen::ThemeBundle &bundle) {
 				return Oxygen::Runtime::Apply(bundle);
-			});
+			}, QDir(cWorkingDir()).filePath(QStringLiteral("tdata/oxygen-themes")));
 		studio->setAttribute(Qt::WA_DeleteOnClose);
 		studio->setWindowModality(Qt::WindowModal);
 		studio->open();

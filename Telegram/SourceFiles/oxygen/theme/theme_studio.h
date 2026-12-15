@@ -1,7 +1,9 @@
 #pragma once
 #include "theme_preview.h"
+#include "theme_library.h"
 #include <QtWidgets/QDialog>
 #include <QtWidgets/QVBoxLayout>
+#include <QtWidgets/QHBoxLayout>
 #include <QtWidgets/QFormLayout>
 #include <QtWidgets/QComboBox>
 #include <QtWidgets/QSlider>
@@ -10,89 +12,176 @@
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QColorDialog>
 #include <QtWidgets/QLabel>
+#include <QtWidgets/QTabWidget>
+#include <QtWidgets/QScrollArea>
+#include <QtWidgets/QListWidget>
+#include <QtWidgets/QInputDialog>
 #include <QtCore/QSignalBlocker>
+#include <QtCore/QStandardPaths>
+#include <QtGui/QPixmap>
 #include <functional>
 #include <utility>
+#include <algorithm>
 
 namespace Oxygen {
 class ThemeStudio final : public QDialog {
 public:
- using ApplyCallback = std::function<bool(const ThemeBundle &)>;
- explicit ThemeStudio(QWidget *parent=nullptr, ThemeBundle initial={}, ApplyCallback apply={})
- : QDialog(parent), _bundle(std::move(initial)), _apply(std::move(apply)) {
-  setWindowTitle(QStringLiteral("Oxygen Theme Studio"));
-  auto layout=new QVBoxLayout(this);
-  _preview=new ThemePreview(this); layout->addWidget(_preview);
-  auto form=new QFormLayout; layout->addLayout(form);
-  _style=new QComboBox(this);
-  _style->addItems({QStringLiteral("Default"),QStringLiteral("Windows 10"),QStringLiteral("Windows 7"),QStringLiteral("Liquid Glass")});
-  form->addRow(QStringLiteral("Style"),_style);
-  _avatar=new QComboBox(this);
-  _avatar->addItems({QStringLiteral("Circle"),QStringLiteral("Square"),QStringLiteral("Rounded"),QStringLiteral("Squircle"),QStringLiteral("Hexagon")});
-  form->addRow(QStringLiteral("Avatar"),_avatar);
-  _radius=slider(form,QStringLiteral("Bubble radius"),0,32);
-  _opacity=slider(form,QStringLiteral("Opacity"),15,100);
-  _blur=slider(form,QStringLiteral("Wallpaper blur"),0,40);
-  connect(_style,&QComboBox::currentIndexChanged,this,[this](int i){
-   const auto shape=_bundle.config.avatar;
-   _bundle.config=ThemeConfig::preset(VisualStyle(i));
-   _bundle.config.avatar=shape; refresh();
-  });
-  connect(_avatar,&QComboBox::currentIndexChanged,this,[this](int i){_bundle.config.avatar=AvatarShape(i);refresh();});
-  connect(_radius,&QSlider::valueChanged,this,[this](int v){_bundle.config.bubbleRadius=v;refresh();});
-  connect(_opacity,&QSlider::valueChanged,this,[this](int v){_bundle.config.opacity=v;refresh();});
-  connect(_blur,&QSlider::valueChanged,this,[this](int v){_bundle.config.blur=v;refresh();});
-  const auto button=[&](const QString &label,auto fn){
-   auto b=new QPushButton(label,this);layout->addWidget(b);
-   connect(b,&QPushButton::clicked,this,fn);
+ using ApplyCallback=std::function<bool(const ThemeBundle &)>;
+ explicit ThemeStudio(QWidget *parent=nullptr,ThemeBundle initial={},ApplyCallback apply={},QString libraryPath={})
+ :QDialog(parent),_bundle(std::move(initial)),_apply(std::move(apply)),
+ _library(libraryPath.isEmpty()?QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath(QStringLiteral("oxygen-themes")):libraryPath) {
+  setWindowTitle(L("Oxygen Theme Studio","Студия тем Oxygen"));
+  resize(1050,680);
+  auto outer=new QVBoxLayout(this);outer->setContentsMargins(22,18,22,18);outer->setSpacing(14);
+  auto heading=new QLabel(L("OXYGEN / THEME STUDIO","OXYGEN / СТУДИЯ ТЕМ"),this);
+  auto headingFont=heading->font();headingFont.setPointSize(19);headingFont.setBold(true);heading->setFont(headingFont);
+  outer->addWidget(heading);
+  auto sub=new QLabel(L("Make your messenger yours. Changes stay local.","Сделай мессенджер своим. Изменения хранятся локально."),this);sub->setWordWrap(true);outer->addWidget(sub);
+  auto body=new QHBoxLayout;body->setSpacing(18);outer->addLayout(body,1);
+  auto tabs=new QTabWidget(this);tabs->setMinimumWidth(310);body->addWidget(tabs,0);
+  auto page=[&](const QString &title) {
+   auto scroll=new QScrollArea(tabs);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
+   auto widget=new QWidget(scroll);auto layout=new QVBoxLayout(widget);layout->setSpacing(9);
+   scroll->setWidget(widget);tabs->addTab(scroll,title);return layout;
   };
-  button(QStringLiteral("Accent color"),[this]{const auto c=QColorDialog::getColor(_bundle.config.accent,this);if(c.isValid()){_bundle.config.accent=c;refresh();}});
-  button(QStringLiteral("Chat photo"),[this]{choosePhoto(_bundle.chat);});
-  button(QStringLiteral("Sidebar photo"),[this]{choosePhoto(_bundle.sidebar);});
-  button(QStringLiteral("Clear photos"),[this]{_bundle.chat={};_bundle.sidebar={};refresh();});
-  button(QStringLiteral("Import theme"),[this]{
-   const auto p=QFileDialog::getOpenFileName(this,QStringLiteral("Import theme"),{},QStringLiteral("Oxygen themes (*.oxygen-theme)"));
-   if(p.isEmpty())return;
-   const auto b=ThemeBundle::load(p);
-   if(!b){error();return;} _bundle=*b;refresh();
+  auto button=[&](QVBoxLayout *layout,const QString &label,auto fn){
+   auto b=new QPushButton(label,this);b->setMinimumHeight(32);layout->addWidget(b);
+   connect(b,&QPushButton::clicked,this,fn);return b;
+  };
+  auto appearance=page(L("Style","Стиль"));auto form=new QFormLayout;appearance->addLayout(form);
+  _style=new QComboBox(this);_style->addItems({L("Default","Стандарт"),QStringLiteral("Windows 10"),QStringLiteral("Windows 7"),QStringLiteral("Liquid Glass")});
+  form->addRow(L("Preset","Пресет"),_style);
+  _radius=slider(form,L("Bubble radius","Скругление"),0,32,&ThemeConfig::bubbleRadius);
+  _opacity=slider(form,L("Opacity","Непрозрачность"),15,100,&ThemeConfig::opacity);
+  _blur=slider(form,L("Wallpaper blur","Размытие"),0,40,&ThemeConfig::blur);
+  _shadow=slider(form,L("Shadow (1 = original)","Тень (1 = исходная)"),0,6,&ThemeConfig::shadow);
+  _border=slider(form,L("Border","Обводка"),0,3,&ThemeConfig::border);
+  button(appearance,L("Accent color","Акцентный цвет"),[this]{pickColor(_bundle.config.accent);});
+  appearance->addStretch();
+  auto layoutPage=page(L("Layout","Вёрстка"));auto metrics=new QFormLayout;layoutPage->addLayout(metrics);
+  _avatar=new QComboBox(this);_avatar->addItems({L("Circle","Круг"),L("Square","Квадрат"),L("Rounded","Скруглённый"),L("Squircle","Сквиркл"),L("Hexagon","Шестиугольник")});
+  metrics->addRow(L("Avatar shape","Форма аватара"),_avatar);
+  _family=new QComboBox(this);_family->addItems({L("Sans serif","Без засечек"),L("Serif","С засечками"),L("Monospace","Моноширинный")});
+  metrics->addRow(L("Font family","Шрифт"),_family);
+  _font=slider(metrics,L("Font size","Размер шрифта"),10,24,&ThemeConfig::fontSize);
+  _spacing=slider(metrics,L("Spacing","Отступы"),4,24,&ThemeConfig::spacing);
+  _avatarSize=slider(metrics,L("Avatar size","Размер аватара"),24,64,&ThemeConfig::avatarSize);
+  auto note=new QLabel(L("Font, spacing and avatar size are preview-only until native layout integration is verified.","Шрифты, отступы и размер аватаров пока работают только в предпросмотре."),this);
+  note->setWordWrap(true);layoutPage->addWidget(note);layoutPage->addStretch();
+  auto colors=page(L("Colors","Цвета"));
+  colorRow(colors,L("Incoming bubble","Входящие"),&ThemeConfig::incoming);
+  colorRow(colors,L("Outgoing bubble","Исходящие"),&ThemeConfig::outgoing);
+  colorRow(colors,L("Sidebar tint","Оттенок списка"),&ThemeConfig::sidebarColor);
+  colorRow(colors,L("Header tint","Оттенок панели"),&ThemeConfig::headerColor);
+  colors->addStretch();
+  auto photos=page(L("Photos","Фото"));
+  button(photos,L("Choose chat photo","Фото чата"),[this]{choosePhoto(_bundle.chat);});
+  button(photos,L("Choose sidebar photo","Фото списка"),[this]{choosePhoto(_bundle.sidebar);});
+  button(photos,L("Clear chat photo","Убрать фото чата"),[this]{_bundle.chat={};refresh();});
+  button(photos,L("Clear sidebar photo","Убрать фото списка"),[this]{_bundle.sidebar={};refresh();});photos->addStretch();
+  auto library=page(L("Library","Библиотека"));
+  _list=new QListWidget(this);_list->setIconSize(QSize(96,58));_list->setMinimumHeight(220);library->addWidget(_list,1);
+  button(library,L("Save current theme","Сохранить текущую тему"),[this]{saveTheme(_bundle);});
+  button(library,L("Load selected","Загрузить выбранную"),[this]{loadSelected();});
+  button(library,L("Duplicate selected","Дублировать выбранную"),[this]{
+   const auto b=_library.load(selectedId());if(!b){error();return;}saveTheme(*b);
   });
-  button(QStringLiteral("Export theme"),[this]{
-   auto p=QFileDialog::getSaveFileName(this,QStringLiteral("Export theme"),{},QStringLiteral("Oxygen themes (*.oxygen-theme)"));
-   if(p.isEmpty())return;
-   if(!p.endsWith(QStringLiteral(".oxygen-theme"),Qt::CaseInsensitive))p+=QStringLiteral(".oxygen-theme");
-   if(!_bundle.save(p))error();
+  button(library,L("Toggle favorite","Избранное / убрать"),[this]{
+   const auto id=selectedId();if(!_library.toggleFavorite(id)){error();return;}reloadLibrary(id);
   });
-  if (_apply) {
-   auto note = new QLabel(QStringLiteral("Materials apply to chat panels, normal dialog rows and solid message bubbles. Patterned/torn bubbles and other controls retain Telegram styling. Opacity is limited for readability; blur uses local photos, not the desktop."), this);
-   note->setWordWrap(true);
-   layout->addWidget(note);
-   button(QStringLiteral("Apply theme"),[this]{if(!_apply(_bundle)){error();return;} accept();});
-   button(QStringLiteral("Cancel"),[this]{reject();});
+  button(library,L("Import .oxygen-theme","Импорт .oxygen-theme"),[this]{importTheme();});
+  button(library,L("Export .oxygen-theme","Экспорт .oxygen-theme"),[this]{exportTheme();});
+  connect(_list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem*){loadSelected();});
+  auto right=new QVBoxLayout;body->addLayout(right,1);
+  auto label=new QLabel(L("LIVE PREVIEW  •  sample chat","ПРЕДПРОСМОТР  •  пример чата"),this);right->addWidget(label);
+  _preview=new ThemePreview(this);right->addWidget(_preview,1);
+  auto disclaimer=new QLabel(L("Native chat materials and colors may be adjusted for contrast. Preview is illustrative.","Материалы и цвета реального чата могут корректироваться для контрастности. Предпросмотр демонстрационный."),this);
+  disclaimer->setWordWrap(true);right->addWidget(disclaimer);
+  auto footer=new QHBoxLayout;outer->addLayout(footer);
+  auto reset=new QPushButton(L("Reset","Сброс"),this);footer->addWidget(reset);
+  connect(reset,&QPushButton::clicked,this,[this]{_bundle=ThemeBundle();refresh();});
+  footer->addStretch();
+  auto cancel=new QPushButton(_apply?L("Cancel","Отмена"):L("Close","Закрыть"),this);footer->addWidget(cancel);
+  connect(cancel,&QPushButton::clicked,this,&QDialog::reject);
+  if(_apply){
+   auto applyButton=new QPushButton(L("Apply theme","Применить тему"),this);applyButton->setDefault(true);footer->addWidget(applyButton);
+   connect(applyButton,&QPushButton::clicked,this,[this]{if(!_apply(_bundle)){error();return;}accept();});
   }
-  button(QStringLiteral("Reset to defaults"),[this]{_bundle=ThemeBundle();refresh();});
-  refresh();
+  connect(_style,&QComboBox::currentIndexChanged,this,[this](int i){
+   if(i<0)return;const auto shape=_bundle.config.avatar;
+   _bundle.config=ThemeConfig::preset(VisualStyle(i));_bundle.config.avatar=shape;refresh();
+  });
+  connect(_avatar,&QComboBox::currentIndexChanged,this,[this](int i){if(i>=0){_bundle.config.avatar=AvatarShape(i);refresh();}});
+  connect(_family,&QComboBox::currentIndexChanged,this,[this](int i){if(i>=0){_bundle.config.fontFamily=i;refresh();}});
+  reloadLibrary();refresh();
  }
 private:
- QSlider *slider(QFormLayout *form,const QString &label,int min,int max) {
-  auto s=new QSlider(Qt::Horizontal,this);s->setRange(min,max);form->addRow(label,s);return s;
+ using IntField=int ThemeConfig::*;
+ using ColorField=QColor ThemeConfig::*;
+ QSlider *slider(QFormLayout *form,const QString &label,int min,int max,IntField field){
+  auto s=new QSlider(Qt::Horizontal,this);s->setRange(min,max);
+  auto row=new QWidget(this);auto layout=new QHBoxLayout(row);layout->setContentsMargins(0,0,0,0);
+  auto value=new QLabel(QString::number(_bundle.config.*field),row);value->setMinimumWidth(28);
+  layout->addWidget(s,1);layout->addWidget(value);form->addRow(label,row);
+  _sliders.push_back({s,value,field});
+  connect(s,&QSlider::valueChanged,this,[this,field](int v){_bundle.config.*field=v;refresh();});
+  return s;
  }
- void error(){QMessageBox::warning(this,QStringLiteral("OxygenGram"),QStringLiteral("Invalid theme or image, or file could not be saved."));}
+ void colorRow(QVBoxLayout *layout,const QString &label,ColorField field){
+  auto row=new QHBoxLayout;layout->addLayout(row);
+  auto pick=new QPushButton(label,this);auto clear=new QPushButton(L("Auto","Авто"),this);
+  row->addWidget(pick,1);row->addWidget(clear);
+  connect(pick,&QPushButton::clicked,this,[this,field]{pickColor(_bundle.config.*field);});
+  connect(clear,&QPushButton::clicked,this,[this,field]{_bundle.config.*field=QColor();refresh();});
+ }
+ void pickColor(QColor &target){
+  const auto color=QColorDialog::getColor(target.isValid()?target:_bundle.config.accent,this);
+  if(color.isValid()){target=color;refresh();}
+ }
+ void error(){QMessageBox::warning(this,QStringLiteral("OxygenGram"),L("Could not load or save the item. Check file, library limit and permissions.","Не удалось загрузить или сохранить. Проверь файл, лимит библиотеки и права доступа."));}
  void choosePhoto(QImage &target){
-  const auto p=QFileDialog::getOpenFileName(this,QStringLiteral("Choose photo"),{},QStringLiteral("Photos (*.png *.jpg *.jpeg)"));
-  if(p.isEmpty())return;
-  auto im=ThemeBundle::loadPhoto(p);if(im.isNull()){error();return;}
-  target=im;refresh();
+  const auto path=QFileDialog::getOpenFileName(this,L("Choose photo","Выбрать фото"),{},L("Photos (*.png *.jpg *.jpeg)","Фото (*.png *.jpg *.jpeg)"));
+  if(path.isEmpty())return;auto image=ThemeBundle::loadPhoto(path);if(image.isNull()){error();return;}
+  target=image;refresh();
  }
+ void importTheme(){
+  const auto path=QFileDialog::getOpenFileName(this,L("Import theme","Импорт темы"),{},QStringLiteral("Oxygen (*.oxygen-theme)"));
+  if(path.isEmpty())return;const auto b=ThemeBundle::load(path);if(!b){error();return;}_bundle=*b;refresh();
+ }
+ void exportTheme(){
+  auto path=QFileDialog::getSaveFileName(this,L("Export theme","Экспорт темы"),{},QStringLiteral("Oxygen (*.oxygen-theme)"));
+  if(path.isEmpty())return;if(!path.endsWith(QStringLiteral(".oxygen-theme"),Qt::CaseInsensitive))path+=QStringLiteral(".oxygen-theme");
+  if(!_bundle.save(path))error();
+ }
+ QString selectedId()const{return _list->currentItem()?_list->currentItem()->data(Qt::UserRole).toString():QString();}
+ void reloadLibrary(const QString &select={}){
+  auto entries=_library.entries();
+  std::stable_sort(entries.begin(),entries.end(),[](const auto &a,const auto &b){return a.favorite&&!b.favorite;});
+  _list->clear();
+  for(const auto &e:entries){
+   auto item=new QListWidgetItem((e.favorite?QStringLiteral("★  "):QString())+e.name,_list);
+   item->setData(Qt::UserRole,e.id);
+   const auto image=_library.thumbnail(e.id);
+   if(!image.isNull())item->setIcon(QIcon(QPixmap::fromImage(image)));
+   if(e.id==select)_list->setCurrentItem(item);
+  }
+ }
+ void saveTheme(const ThemeBundle &bundle){
+  bool ok=false;const auto name=QInputDialog::getText(this,L("Save theme","Сохранить тему"),L("Name","Название"),QLineEdit::Normal,{},&ok);
+  if(!ok)return;const auto id=_library.saveNew(name,bundle);if(!id){error();return;}reloadLibrary(*id);
+ }
+ void loadSelected(){const auto b=_library.load(selectedId());if(!b){error();return;}_bundle=*b;refresh();}
  void refresh(){
-  const QSignalBlocker s(_style),a(_avatar),r(_radius),o(_opacity),b(_blur);
-  _style->setCurrentIndex(int(_bundle.config.style));_avatar->setCurrentIndex(int(_bundle.config.avatar));
-  _radius->setValue(_bundle.config.bubbleRadius);_opacity->setValue(_bundle.config.opacity);_blur->setValue(_bundle.config.blur);
+  const QSignalBlocker style(_style),avatar(_avatar),family(_family);
+  _style->setCurrentIndex(int(_bundle.config.style));_avatar->setCurrentIndex(int(_bundle.config.avatar));_family->setCurrentIndex(_bundle.config.fontFamily);
+  for(const auto &entry:_sliders){const QSignalBlocker block(entry.slider);const auto value=_bundle.config.*entry.field;entry.slider->setValue(value);entry.value->setText(QString::number(value));}
   _preview->setBundle(_bundle);
  }
- ThemeBundle _bundle;
- ApplyCallback _apply;
- ThemePreview *_preview=nullptr;
- QComboBox *_style=nullptr,*_avatar=nullptr;
- QSlider *_radius=nullptr,*_opacity=nullptr,*_blur=nullptr;
+ struct SliderEntry{QSlider *slider;QLabel *value;IntField field;};
+ ThemeBundle _bundle;ApplyCallback _apply;ThemeLibrary _library;
+ ThemePreview *_preview=nullptr;QListWidget *_list=nullptr;
+ QComboBox *_style=nullptr,*_avatar=nullptr,*_family=nullptr;
+ QSlider *_radius=nullptr,*_opacity=nullptr,*_blur=nullptr,*_shadow=nullptr,*_border=nullptr,*_font=nullptr,*_spacing=nullptr,*_avatarSize=nullptr;
+ QVector<SliderEntry> _sliders;
 };
 }
