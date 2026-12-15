@@ -19,6 +19,10 @@ int main(int argc,char **argv) {
   if(result.size()!=source.size() || result.pixelColor(32,32)!=QColor(Qt::red))return 9;
   if((result.pixelColor(0,0).alpha()==255)!=(shape==AvatarShape::Square))return 10;
  }
+ QImage retina(64,64,QImage::Format_ARGB32_Premultiplied);
+ retina.fill(Qt::red);retina.setDevicePixelRatio(2.);
+ const auto retinaMask=ApplyAvatarShape(retina,AvatarShape::Hexagon);
+ if(retinaMask.devicePixelRatio()!=2. || retinaMask.pixelColor(32,32)!=QColor(Qt::red) || retinaMask.pixelColor(0,0).alpha()!=0)return 11;
  auto invalid=ThemeConfig().toJson();invalid["opacity"]=101;
  if(ThemeConfig::fromJson(invalid))return 3;
  QTemporaryDir dir;if(!dir.isValid())return 4;
