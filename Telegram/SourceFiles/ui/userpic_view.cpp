@@ -6,6 +6,8 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/userpic_view.h"
+#include "oxygen/theme/avatar_shape.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "ui/image/image_prepare.h"
 #include "ui/empty_userpic.h"
@@ -142,8 +144,13 @@ void ValidateUserpicCache(
 	const auto full = QSize(size, size);
 	const auto version = style::PaletteVersion();
 	const auto shapeValue = static_cast<uint32>(shape) & 3;
+	const auto oxygenShape = (shape == PeerUserpicShape::Circle)
+		? Oxygen::Runtime::Active().config.avatar
+		: Oxygen::AvatarShape::Circle;
+	const auto oxygenValue = static_cast<uint8>(oxygenShape);
 	const auto regenerate = (view.cached.size() != QSize(size, size))
 		|| (view.shape != shapeValue)
+		|| (view.oxygenShape != oxygenValue)
 		|| (cloud && !view.empty.null())
 		|| (empty && empty != view.empty.get())
 		|| (empty && view.paletteVersion != version);
@@ -152,6 +159,7 @@ void ValidateUserpicCache(
 	}
 	view.empty = empty;
 	view.shape = shapeValue;
+	view.oxygenShape = oxygenValue;
 	view.paletteVersion = version;
 
 	if (cloud) {
@@ -167,6 +175,8 @@ void ValidateUserpicCache(
 				Images::CornersMask(size
 					* Ui::ForumUserpicRadiusMultiplier()
 					/ style::DevicePixelRatio()));
+		} else if (oxygenShape != Oxygen::AvatarShape::Circle) {
+			view.cached = Oxygen::ApplyAvatarShape(std::move(view.cached), oxygenShape);
 		} else {
 			view.cached = Images::Circle(std::move(view.cached));
 		}
@@ -187,6 +197,10 @@ void ValidateUserpicCache(
 				size,
 				size,
 				size * Ui::ForumUserpicRadiusMultiplier());
+		} else if (oxygenShape != Oxygen::AvatarShape::Circle) {
+			empty->paintSquare(p, 0, 0, size, size);
+			p.end();
+			view.cached = Oxygen::ApplyAvatarShape(std::move(view.cached), oxygenShape);
 		} else {
 			empty->paintCircle(p, 0, 0, size, size);
 		}
