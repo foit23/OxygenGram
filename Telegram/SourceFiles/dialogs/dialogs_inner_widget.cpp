@@ -1249,7 +1249,7 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 			: _chatPreviewRow.key
 			? (row->key() == _chatPreviewRow.key)
 			: selected;
-		const auto cacheAllowed = Oxygen::Runtime::Active().sidebar.isNull()
+		const auto cacheAllowed = !Oxygen::Runtime::SidebarUsesTexture()
 			&& _rowsScrollCache.scrolling()
 			&& (!videoUserpic || !context.narrow)
 			&& !active
@@ -1385,7 +1385,7 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 			paintCachedRowOverlays(p, row, cacheKey, context);
 		} else {
 			p.save();
-			if (!Oxygen::Runtime::Active().sidebar.isNull()) {
+			if (Oxygen::Runtime::SidebarUsesTexture()) {
 				p.setBrushOrigin(-p.transform().map(QPoint(0, 0)));
 			}
 			Ui::RowPainter::Paint(p, row, videoUserpic, context);

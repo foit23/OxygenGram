@@ -2,6 +2,7 @@
 #pragma once
 
 #include "oxygen/theme/theme_bundle.h"
+#include "oxygen/theme/material_engine.h"
 #include "settings.h"
 
 #include <QtCore/QDir>
@@ -80,63 +81,61 @@ inline bool Apply(const ThemeBundle &bundle) {
 	return true;
 }
 
-// Cover crop without creating an intermediate full-sized image each paint.
+// Preserve the existing shared chat background call site.
 inline void DrawCover(QPainter &p, const QRectF &target, const QImage &image) {
-	if (image.isNull() || target.isEmpty()) {
-		return;
-	}
-	const auto scale = std::max(
-		target.width() / image.width(),
-		target.height() / image.height());
-	const auto w = target.width() / scale;
-	const auto h = target.height() / scale;
-	const auto source = QRectF(
-		(image.width() - w) / 2,
-		(image.height() - h) / 2,
-		w,
-		h);
-	p.save();
-	p.setRenderHint(QPainter::SmoothPixmapTransform);
-	p.drawImage(target, image, source);
-	p.restore();
+	Material::DrawCover(p, target, image);
 }
 
-// Tint with the existing palette so normal and dark Telegram text remain
-// readable. The tile is bounded and cached, not resized for each row.
-inline QBrush SidebarBrush(const QBrush &base, int width, qreal dpr) {
+enum class SurfaceRole { Sidebar, SidebarChrome, ChatHeader, Composer, ReplyPanel };
+
+inline bool SidebarUsesTexture() {
 	const auto &bundle = Active();
-	if (bundle.sidebar.isNull() || width <= 0 || !OnGuiThread()) {
+	return Material::HasStyle(bundle.config) || !bundle.sidebar.isNull();
+}
+
+inline QBrush SurfaceBrush(const QBrush &base, QSize logical, qreal dpr,
+		SurfaceRole role) {
+	if (!OnGuiThread()) return base;
+	const auto &bundle = Active();
+	const auto sidebar = role == SurfaceRole::Sidebar
+		|| role == SurfaceRole::SidebarChrome;
+	const auto &photo = sidebar ? bundle.sidebar : bundle.chat;
+	// Default chrome must keep the original Telegram palette; only the
+	// independently configured sidebar wallpaper overrides it.
+	if (!Material::HasStyle(bundle.config) && role != SurfaceRole::Sidebar) {
 		return base;
 	}
-	struct Cache {
+	static std::array<Material::SurfaceCache, 5> caches;
+	return caches[static_cast<int>(role)].brush(
+		bundle.config, Revision(), base, photo, logical, dpr);
+}
+
+inline QBrush SidebarBrush(const QBrush &base, int width, qreal dpr) {
+	return SurfaceBrush(base, QSize(width, 640), dpr, SurfaceRole::Sidebar);
+}
+
+// Bubble colors may run thousands of times while scrolling. Cache a small
+// set of results by revision and the actual upstream palette colors.
+inline QColor BubbleColor(QColor base, QColor fg, bool outgoing, bool selected) {
+	const auto &config = Active().config;
+	if (!Material::HasBubbleOverride(config) || !OnGuiThread()) return base;
+	struct Entry {
 		quint64 revision = 0;
-		QSize size;
-		QColor tint;
-		QBrush brush;
+		QColor base, fg, result;
+		bool outgoing = false, selected = false, valid = false;
 	};
-	static Cache cache;
-	const auto pixelWidth = qBound(1, qRound(width * dpr), 2048);
-	const auto size = QSize(pixelWidth, qBound(1, qRound(640 * dpr), 2048));
-	const auto tint = base.color();
+	static std::array<Entry, 12> entries;
+	static size_t next = 0;
 	const auto revision = Revision();
-	if (cache.revision != revision || cache.size != size || cache.tint != tint) {
-		auto image = QImage(size, QImage::Format_ARGB32_Premultiplied);
-		image.fill(tint);
-		{
-			auto painter = QPainter(&image);
-			DrawCover(painter, QRectF(QPointF(), QSizeF(size)), bundle.sidebar);
-			auto overlay = tint;
-			overlay.setAlpha(180);
-			painter.fillRect(image.rect(), overlay);
-		}
-		// Match logical width even when the texture size was capped.
-		auto brush = QBrush(image);
-		brush.setColor(tint);
-		brush.setTransform(QTransform::fromScale(
-			qreal(width) / size.width(), 640. / size.height()));
-		cache = { revision, size, tint, brush };
+	for (const auto &entry : entries) {
+		if (entry.valid && entry.revision == revision && entry.base == base
+			&& entry.fg == fg && entry.outgoing == outgoing
+			&& entry.selected == selected) return entry.result;
 	}
-	return cache.brush;
+	const auto color = Material::BubbleColor(config, base, fg, outgoing, selected);
+	entries[next++ % entries.size()] = { revision, base, fg, color,
+		outgoing, selected, true };
+	return color;
 }
 
 } // namespace Runtime

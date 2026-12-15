@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/history_widget.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "api/api_bot.h"
 #include "api/api_chat_participants.h"
@@ -11735,7 +11736,13 @@ void HistoryWidget::drawField(QPainter &p, const QRect &rect) {
 	}
 	const auto paused = controller()->isGifPausedAtLeastFor(
 		Window::GifPauseReason::Any);
-	p.fillRect(myrtlrect(0, backy, width(), backh), st::historyReplyBg);
+	const auto replySurface = myrtlrect(0, backy, width(), backh);
+	p.save();
+	p.setBrushOrigin(replySurface.topLeft());
+	p.fillRect(replySurface, Oxygen::Runtime::SurfaceBrush(
+		QBrush(st::historyReplyBg->c), replySurface.size(), devicePixelRatioF(),
+		Oxygen::Runtime::SurfaceRole::ReplyPanel));
+	p.restore();
 
 	const auto media = (!_previewDrawPreview
 			&& drawMsgText

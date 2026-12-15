@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/controls/history_view_compose_controls.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "api/api_chat_participants.h"
 #include "api/api_compose_with_ai.h"
@@ -402,7 +403,9 @@ void FieldHeader::init() {
 	) | rpl::on_next([=] {
 		auto p = QPainter(this);
 		const auto paused = _show->paused(Window::GifPauseReason::Any);
-		p.fillRect(rect(), st::historyComposeAreaBg);
+		p.fillRect(rect(), Oxygen::Runtime::SurfaceBrush(
+			QBrush(st::historyComposeAreaBg->c), size(), devicePixelRatioF(),
+			Oxygen::Runtime::SurfaceRole::Composer));
 
 		const auto position = st::historyReplyIconPosition;
 		if (_suggestOptions) {

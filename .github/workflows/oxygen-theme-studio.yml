@@ -14,6 +14,10 @@ on:
       - '.github/workflows/oxygen-theme-studio.yml'
   workflow_dispatch:
 
+concurrency:
+  group: oxygen-theme-studio-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

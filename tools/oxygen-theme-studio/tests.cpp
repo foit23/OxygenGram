@@ -1,9 +1,10 @@
 #include "../../Telegram/SourceFiles/oxygen/theme/theme_bundle.h"
 #include "../../Telegram/SourceFiles/oxygen/theme/avatar_shape.h"
-#include <QtCore/QCoreApplication>
+#include "../../Telegram/SourceFiles/oxygen/theme/material_engine.h"
+#include <QtWidgets/QApplication>
 #include <QtCore/QTemporaryDir>
 int main(int argc,char **argv) {
- QCoreApplication app(argc,argv);
+ QApplication app(argc,argv);
  using namespace Oxygen;
  for(int i=0;i<4;++i){
   auto c=ThemeConfig::preset(VisualStyle(i));
@@ -23,6 +24,39 @@ int main(int argc,char **argv) {
  retina.fill(Qt::red);retina.setDevicePixelRatio(2.);
  const auto retinaMask=ApplyAvatarShape(retina,AvatarShape::Hexagon);
  if(retinaMask.devicePixelRatio()!=2. || retinaMask.pixelColor(32,32)!=QColor(Qt::red) || retinaMask.pixelColor(0,0).alpha()!=0)return 11;
+ // Default must not alter a normal Telegram surface or bubble.
+ const auto normal=ThemeConfig();
+ const auto base=QColor("#eeeeee"), fg=QColor("#202020");
+ if(Material::BubbleColor(normal,base,fg,true,false)!=base)return 12;
+ Material::SurfaceCache cache;
+ const auto brush=QBrush(base);
+ if(cache.brush(normal,1,brush,QImage(),QSize(120,80),1.)!=brush || cache.renders()!=0)return 13;
+ const auto glass=ThemeConfig::preset(VisualStyle::LiquidGlass);
+ const auto aero=ThemeConfig::preset(VisualStyle::Windows7);
+ const auto fluent=ThemeConfig::preset(VisualStyle::Windows10);
+ QImage photo(80,80,QImage::Format_RGB32);
+ photo.fill(Qt::red);
+ { QPainter p(&photo);p.fillRect(QRect(40,0,40,80),Qt::blue); }
+ const auto g=Material::RenderSurface(glass,base,photo,QSize(120,80));
+ const auto a=Material::RenderSurface(aero,base,photo,QSize(120,80));
+ const auto w=Material::RenderSurface(fluent,base,photo,QSize(120,80));
+ if(g.isNull() || g==a || a==w || g==w)return 14;
+ const auto opaque=Material::RenderSurface(normal,base,QImage(),QSize(12,12));
+ if(opaque.pixelColor(5,5)!=base)return 15;
+ cache.brush(glass,2,brush,photo,QSize(120,80),2.);
+ cache.brush(glass,2,brush,photo,QSize(120,80),2.);
+ if(cache.renders()!=1)return 16;
+ cache.brush(aero,3,brush,photo,QSize(120,80),2.);
+ cache.brush(aero,3,brush,photo,QSize(121,80),2.);
+ if(cache.renders()!=3)return 17;
+ const auto color=Material::BubbleColor(glass,base,fg,true,false);
+ if(Material::Contrast(Material::Over(color,Qt::black),fg)<4.5
+  || Material::Contrast(Material::Over(color,Qt::white),fg)<4.5)return 18;
+ if(Material::BubbleColor(glass,base,fg,true,true)!=base)return 19;
+ auto square=Material::BubblePath(QRectF(0,0,40,20),{0,0,0,0});
+ auto rounded=Material::BubblePath(QRectF(0,0,40,20),{32,32,32,32});
+ if(!square.contains(QPointF(1,1)) || rounded.contains(QPointF(1,1))
+  || !rounded.contains(QPointF(20,10)) || rounded.boundingRect()!=QRectF(0,0,40,20))return 20;
  auto invalid=ThemeConfig().toJson();invalid["opacity"]=101;
  if(ThemeConfig::fromJson(invalid))return 3;
  QTemporaryDir dir;if(!dir.isValid())return 4;

@@ -114,6 +114,8 @@ struct SimpleBubble {
 	bool shadowed = true;
 	bool outbg = false;
 	BubbleRounding rounding;
+	// Torn-edge bubbles retain the upstream renderer for matching masks.
+	bool oxygenMaterial = true;
 };
 
 struct ComplexBubble {

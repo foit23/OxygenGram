@@ -1,6 +1,7 @@
 #pragma once
 #include "theme_bundle.h"
 #include "avatar_shape.h"
+#include "material_engine.h"
 #include <QtGui/QPainter>
 #include <QtGui/QLinearGradient>
 #include <QtWidgets/QWidget>
@@ -9,7 +10,7 @@ namespace Oxygen {
 class ThemePreview final : public QWidget {
 public:
  explicit ThemePreview(QWidget *parent=nullptr):QWidget(parent) { setMinimumSize(360,220); }
- void setBundle(const ThemeBundle &bundle) { _bundle=bundle; update(); }
+ void setBundle(const ThemeBundle &bundle) { _bundle=bundle; ++_revision; update(); }
 protected:
  void paintEvent(QPaintEvent *) override {
   QPainter p(this); p.setRenderHint(QPainter::Antialiasing);
@@ -27,16 +28,14 @@ protected:
   };
   photo(QRect(side,0,width()-side,height()),_bundle.chat);
   photo(QRect(0,0,side,height()),_bundle.sidebar);
-  QLinearGradient gradient(0,0,0,height());
-  auto top=aero?QColor("#bde4ff"):panel;
-  auto bottom=aero?QColor("#3878ad"):panel;
-  if (!_bundle.sidebar.isNull()) {
-   top.setAlpha(180); bottom.setAlpha(180);
-  }
-  gradient.setColorAt(0,top);
-  gradient.setColorAt(1,bottom);
-  p.fillRect(QRect(0,0,side,height()),gradient);
-  p.fillRect(QRect(side,0,width()-side,44),panel);
+  const auto base=QBrush(QColor("#263449"));
+  const auto sidebar=QRect(0,0,side,height());
+  const auto header=QRect(side,0,width()-side,44);
+  p.fillRect(sidebar,_sidebarCache.brush(c,_revision,base,_bundle.sidebar,sidebar.size(),devicePixelRatioF()));
+  p.save(); p.setBrushOrigin(header.topLeft());
+  p.fillRect(header,_headerCache.brush(c,_revision,base,
+   Material::HasStyle(c)?_bundle.chat:QImage(),header.size(),devicePixelRatioF()));
+  p.restore();
   p.setPen(Qt::white); p.drawText(QRect(10,0,side-10,44),Qt::AlignVCenter,QStringLiteral("Chats"));
   p.drawText(QRect(side+12,0,width()-side-12,44),Qt::AlignVCenter,QStringLiteral("OxygenGram"));
   for(int i=0;i<3;++i) {
@@ -47,13 +46,16 @@ protected:
   for(int i=0;i<3;++i) {
    const auto w=(width()-side)*0.72;
    const QRectF r(i==1?width()-w-12:side+12,58+i*42,w,34);
-   p.setBrush(i==1?c.accent:panel);
+   const auto bubble=Material::BubbleColor(c,QColor(i==1?"#344861":"#263449"),Qt::white,i==1,false);
+   p.setBrush(bubble);
    p.setPen(glass||aero?QPen(QColor(255,255,255,100)):QPen(Qt::NoPen));
-   p.drawRoundedRect(r,c.bubbleRadius,c.bubbleRadius);
+   p.drawPath(Material::BubblePath(r,{qreal(c.bubbleRadius),qreal(c.bubbleRadius),qreal(c.bubbleRadius),qreal(c.bubbleRadius)}));
    p.setPen(Qt::white); p.drawText(r.adjusted(8,0,-8,0),Qt::AlignVCenter,QStringLiteral("Preview message"));
   }
  }
 private:
  ThemeBundle _bundle;
+ quint64 _revision=0;
+ Material::SurfaceCache _sidebarCache,_headerCache;
 };
 }

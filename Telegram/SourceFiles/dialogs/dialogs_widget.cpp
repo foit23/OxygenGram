@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_widget.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "api/api_authorizations.h"
 #include "api/api_chat_filters.h"
@@ -5044,10 +5045,10 @@ void Widget::paintEvent(QPaintEvent *e) {
 		_showAnimation->paintContents(p);
 		return;
 	}
-	const auto bg = anim::brush(
-		st::dialogsBg,
-		st::dialogsBgOver,
-		_childListShown.current());
+	const auto bg = Oxygen::Runtime::SurfaceBrush(
+		anim::brush(st::dialogsBg, st::dialogsBgOver, _childListShown.current()),
+		QSize(width(), 640), devicePixelRatioF(),
+		Oxygen::Runtime::SurfaceRole::SidebarChrome);
 	auto above = QRect(0, 0, width(), _scroll->y());
 	if (above.intersects(r)) {
 		p.fillRect(above.intersected(r), bg);

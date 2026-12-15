@@ -32,6 +32,7 @@ public:
   form->addRow("Avatar",_avatar);
   _radius=slider(form,"Bubble radius",0,32);
   _opacity=slider(form,"Opacity",15,100);
+  _blur=slider(form,"Wallpaper blur",0,40);
   connect(_style,&QComboBox::currentIndexChanged,this,[this](int i){
    const auto shape=_bundle.config.avatar;
    _bundle.config=ThemeConfig::preset(VisualStyle(i));
@@ -40,6 +41,7 @@ public:
   connect(_avatar,&QComboBox::currentIndexChanged,this,[this](int i){_bundle.config.avatar=AvatarShape(i);refresh();});
   connect(_radius,&QSlider::valueChanged,this,[this](int v){_bundle.config.bubbleRadius=v;refresh();});
   connect(_opacity,&QSlider::valueChanged,this,[this](int v){_bundle.config.opacity=v;refresh();});
+  connect(_blur,&QSlider::valueChanged,this,[this](int v){_bundle.config.blur=v;refresh();});
   const auto button=[&](const QString &label,auto fn){
    auto b=new QPushButton(label,this);layout->addWidget(b);
    connect(b,&QPushButton::clicked,this,fn);
@@ -61,7 +63,7 @@ public:
    if(!_bundle.save(p))error();
   });
   if (_apply) {
-   auto note = new QLabel(QStringLiteral("Avatar shapes and photos apply to supported Telegram views. Style, accent, opacity and bubble radius are preview-only in this draft."), this);
+   auto note = new QLabel(QStringLiteral("Materials apply to chat panels, normal dialog rows and solid message bubbles. Patterned/torn bubbles and other controls retain Telegram styling. Opacity is limited for readability; blur uses local photos, not the desktop."), this);
    note->setWordWrap(true);
    layout->addWidget(note);
    button("Apply theme",[this]{if(!_apply(_bundle)){error();return;} accept();});
@@ -82,15 +84,15 @@ private:
   target=im;refresh();
  }
  void refresh(){
-  const QSignalBlocker s(_style),a(_avatar),r(_radius),o(_opacity);
+  const QSignalBlocker s(_style),a(_avatar),r(_radius),o(_opacity),b(_blur);
   _style->setCurrentIndex(int(_bundle.config.style));_avatar->setCurrentIndex(int(_bundle.config.avatar));
-  _radius->setValue(_bundle.config.bubbleRadius);_opacity->setValue(_bundle.config.opacity);
+  _radius->setValue(_bundle.config.bubbleRadius);_opacity->setValue(_bundle.config.opacity);_blur->setValue(_bundle.config.blur);
   _preview->setBundle(_bundle);
  }
  ThemeBundle _bundle;
  ApplyCallback _apply;
  ThemePreview *_preview=nullptr;
  QComboBox *_style=nullptr,*_avatar=nullptr;
- QSlider *_radius=nullptr,*_opacity=nullptr;
+ QSlider *_radius=nullptr,*_opacity=nullptr,*_blur=nullptr;
 };
 }
