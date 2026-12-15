@@ -52,6 +52,18 @@ inline qreal Contrast(QColor a, QColor b) {
 	return (std::max(x, y) + .05) / (std::min(x, y) + .05);
 }
 
+// Accent a control only when its existing foreground/background pair remains
+// distinguishable. This deliberately does not replace Telegram's palette.
+inline QColor AccentAgainst(QColor original, QColor accent, QColor adjacent) {
+	if (Contrast(original, adjacent) < 3.) return original;
+	accent.setAlpha(255);
+	for (int step = 4; step >= 0; --step) {
+		const auto candidate = Mix(original, accent, step / 4.);
+		if (Contrast(candidate, adjacent) >= 3.) return candidate;
+	}
+	return original;
+}
+
 // Keep Telegram's text colors. Reduce tint or raise opacity if a requested
 // color would make ordinary message text hard to read over light/dark photos.
 // If the upstream palette is already low contrast, retain it rather than

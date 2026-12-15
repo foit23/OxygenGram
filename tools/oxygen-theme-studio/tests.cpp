@@ -69,6 +69,8 @@ int main(int argc,char **argv) {
  if(Material::BubbleColor(geometryOnly,translucent,fg,false,false)!=translucent)return 23;
  auto noBlur=glass; noBlur.blur=0;
  if(Material::RenderSurface(noBlur,base,photo,QSize(120,80))==g)return 24;
+ const auto accent=Material::AccentAgainst(QColor("#0078d7"),Qt::white,Qt::white);
+ if(Material::Contrast(accent,Qt::white)<3.)return 25;
  auto invalid=ThemeConfig().toJson();invalid["opacity"]=101;
  if(ThemeConfig::fromJson(invalid))return 3;
  QTemporaryDir dir;if(!dir.isValid())return 4;

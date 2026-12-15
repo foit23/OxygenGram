@@ -19,7 +19,7 @@ struct ThemeConfig {
   ThemeConfig c; c.style = style;
   switch (style) {
    case VisualStyle::Default: break;
-   case VisualStyle::Windows10: c.bubbleRadius=0; c.accent=QColor("#0078d7"); break;
+   case VisualStyle::Windows10: c.bubbleRadius=0; c.accent=QColor("#0078d7"); c.opacity=90; c.blur=12; break;
    case VisualStyle::Windows7: c.bubbleRadius=5; c.accent=QColor("#3988cb"); c.opacity=85; c.blur=12; break;
    case VisualStyle::LiquidGlass: c.bubbleRadius=20; c.accent=QColor("#8fa4ff"); c.opacity=65; c.blur=24; break;
   }

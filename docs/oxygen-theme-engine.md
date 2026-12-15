@@ -14,7 +14,7 @@ Implemented source paths:
 
 ## Deliberate limitations
 
-The four presets now also drive a scoped CPU material renderer in the real chat UI: dialog list/chrome, header, composer/reply background, ordinary solid bubbles, and an active-dialog accent marker. Default with no overrides keeps the original painter. Bubble radius is applied to individual solid bubble corners and clamped to piece dimensions; pattern and torn-edge masks deliberately keep the original renderer. Outgoing bubble tint and opacity are bounded for existing text contrast; selected bubble colors are retained. The material surface uses a cached downsample/upsample blur of LOCAL photographs, tinted gradients and bounded opacity, not live OS backdrop capture or GPU refraction. Menus, system window chrome, all buttons, media masks, and global Telegram palette are not replaced. The sample preview is not a real chat. Integration is source-level until a full client is built and exercised. Profile/branding isolation from official Telegram remains separate work.
+The four presets now also drive a scoped CPU material renderer in the real chat UI: dialog list/chrome, header, composer/reply background, main menu background, ordinary solid bubbles, active-dialog accent marker, and the normal send button. Default with no overrides keeps the original painter. Bubble radius is applied to individual solid bubble corners and clamped to piece dimensions; pattern and torn-edge masks deliberately keep the original renderer. Outgoing bubble tint and opacity are bounded for existing text contrast; selected bubble colors are retained. The material surface uses a cached downsample/upsample blur of LOCAL photographs, tinted gradients and bounded opacity, not live OS backdrop capture or GPU refraction. Popup menus, system window chrome, other buttons, media masks, and global Telegram palette are not replaced. The sample preview is not a real chat. Integration is source-level until a full client is built and exercised. Profile/branding isolation from official Telegram remains separate work.
 
 ## Validation
 
@@ -33,6 +33,6 @@ No Telegram protocol, account authorization, call, or storage-format changes.
 
 - Compare Default with no overrides to upstream, and switch all four presets without restart.
 - Check incoming/outgoing, selected, grouped, short and RTL messages; pattern/torn bubbles must keep upstream appearance.
-- Test photo and no-photo sidebar, search, active rows, header and reply/compose panels at 100–200% scaling.
+- Test photo and no-photo sidebar, search, active rows, main menu, send button, header and reply/compose panels at 100–200% scaling.
 - Check theme revisions, window resizing and memory/CPU while scrolling. Each surface cache is capped at 1536×1536 pixels; effects are recomputed on cache miss only. The bubble renderer caches 32 local geometry/shadow paths and 12 palette-aware colors.
 - The blur slider is a downsample/upsample approximation; low opacity requests are clamped for readability. Full Qt client compilation and UI verification remain required.

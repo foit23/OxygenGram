@@ -89,7 +89,7 @@ inline void DrawCover(QPainter &p, const QRectF &target, const QImage &image) {
 	Material::DrawCover(p, target, image);
 }
 
-enum class SurfaceRole { Sidebar, SidebarChrome, ChatHeader, Composer, ReplyPanel };
+enum class SurfaceRole { Sidebar, SidebarChrome, ChatHeader, Composer, ReplyPanel, MainMenu };
 
 inline bool SidebarUsesTexture() {
 	const auto &bundle = Active();
@@ -102,13 +102,15 @@ inline QBrush SurfaceBrush(const QBrush &base, QSize logical, qreal dpr,
 	const auto &bundle = Active();
 	const auto sidebar = role == SurfaceRole::Sidebar
 		|| role == SurfaceRole::SidebarChrome;
-	const auto &photo = sidebar ? bundle.sidebar : bundle.chat;
+	static const QImage noPhoto;
+	const auto &photo = sidebar ? bundle.sidebar
+		: role == SurfaceRole::MainMenu ? noPhoto : bundle.chat;
 	// Default chrome must keep the original Telegram palette; only the
 	// independently configured sidebar wallpaper overrides it.
 	if (!Material::HasStyle(bundle.config) && role != SurfaceRole::Sidebar) {
 		return base;
 	}
-	static std::array<Material::SurfaceCache, 5> caches;
+	static std::array<Material::SurfaceCache, 6> caches;
 	return caches[static_cast<int>(role)].brush(
 		bundle.config, Revision(), base, photo, logical, dpr);
 }

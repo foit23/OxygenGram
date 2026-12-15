@@ -267,7 +267,9 @@ void PaintPatternBubble(QPainter &p, const SimpleBubble &args) {
 void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 	const auto &st = args.st->messageStyle(args.outbg, args.selected);
 	const auto &config = Oxygen::Runtime::Active().config;
-	if (args.oxygenMaterial && Oxygen::Material::HasBubbleOverride(config)
+	const auto hasPattern = args.outbg && args.pattern
+		&& !args.patternViewport.isEmpty() && !args.pattern->pixmap.size().isEmpty();
+	if (args.oxygenMaterial && !hasPattern && Oxygen::Material::HasBubbleOverride(config)
 		&& !args.geometry.isEmpty()) {
 		// Do not change global radius helpers: upstream media masks and
 		// geometry caches are used by many other paint paths.
