@@ -92,6 +92,12 @@ public:
   button(library,L("Toggle favorite","Избранное / убрать"),[this]{
    const auto id=selectedId();if(!_library.toggleFavorite(id)){error();return;}reloadLibrary(id);
   });
+  button(library,L("Delete selected","Удалить выбранную"),[this]{
+   const auto id=selectedId();
+   if(id.isEmpty())return;
+   if(QMessageBox::question(this,L("Delete theme","Удалить тему"),L("Remove the saved copy? The active theme is not changed.","Удалить сохранённую копию? Активная тема не изменится."))!=QMessageBox::Yes)return;
+   if(!_library.remove(id)){error();return;}reloadLibrary();
+  });
   button(library,L("Import .oxygen-theme","Импорт .oxygen-theme"),[this]{importTheme();});
   button(library,L("Export .oxygen-theme","Экспорт .oxygen-theme"),[this]{exportTheme();});
   connect(_list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem*){loadSelected();});

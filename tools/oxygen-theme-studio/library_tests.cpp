@@ -31,6 +31,11 @@ int main(int argc,char **argv){
  if(list.size()!=2||!list[1].favorite||list[0].favorite)return 8;
  if(restarted.load(QStringLiteral("../outside"))||restarted.toggleFavorite(QStringLiteral("../outside")))return 9;
  if(restarted.saveNew(QString(),b))return 10;
+ if(!restarted.remove(*copy)||restarted.entries().size()!=1||restarted.load(*copy))return 13;
+ QFile broken(QDir(tmp.path()).filePath(QStringLiteral("index.json")));
+ if(!broken.open(QIODevice::WriteOnly|QIODevice::Truncate))return 14;
+ broken.write("{broken");broken.close();
+ if(restarted.saveNew(QStringLiteral("Do not overwrite"),b)||restarted.toggleFavorite(*id))return 15;
  qputenv("OXYGEN_LANGUAGE","ru");if(L("Chat","Чат")!=QString::fromUtf8("Чат"))return 11;
  qputenv("OXYGEN_LANGUAGE","en");if(L("Chat","Чат")!=QStringLiteral("Chat"))return 12;
  return 0;
