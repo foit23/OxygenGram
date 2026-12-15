@@ -284,7 +284,7 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 				: corner == Corner::Small ? small : 0;
 		};
 		const auto shadow = (args.shadowed && args.rounding.bottomRight != Corner::None)
-			? ::st::msgShadow : 0;
+			? (config.shadow == 1 ? ::st::msgShadow : config.shadow) : 0;
 		const auto geometry = Oxygen::Runtime::BubbleGeometry(
 			QSizeF(args.geometry.size()), { radius(args.rounding.topLeft),
 				radius(args.rounding.topRight), radius(args.rounding.bottomLeft),
@@ -297,6 +297,14 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 		p.translate(args.geometry.topLeft());
 		if (!geometry.shadow.isEmpty()) p.fillPath(geometry.shadow, st.msgShadow->c);
 		p.fillPath(geometry.body, color);
+		if (config.border > 0 && !args.selected) {
+			p.save();
+			p.setClipPath(geometry.body, Qt::IntersectClip);
+			auto edge = config.accent;
+			edge.setAlpha(100);
+			p.strokePath(geometry.body, QPen(edge, config.border * 2.));
+			p.restore();
+		}
 		p.restore();
 		const auto tail = [&](bool right) {
 			const auto &icon = right ? st.tailRight : st.tailLeft;

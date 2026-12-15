@@ -24,7 +24,8 @@ inline bool HasAccent(const ThemeConfig &c) {
 }
 inline bool HasBubbleOverride(const ThemeConfig &c) {
 	return HasAccent(c) || c.bubbleRadius != ThemeConfig().bubbleRadius
-		|| c.opacity != ThemeConfig().opacity;
+		|| c.opacity != ThemeConfig().opacity || c.shadow != 1 || c.border != 0
+		|| c.incoming.isValid() || c.outgoing.isValid();
 }
 inline QColor Mix(QColor a, QColor b, qreal weight) {
 	weight = std::clamp(weight, 0., 1.);
@@ -71,13 +72,14 @@ inline QColor AccentAgainst(QColor original, QColor accent, QColor adjacent) {
 inline QColor BubbleColor(const ThemeConfig &c, QColor base, QColor fg,
 		bool outgoing, bool selected) {
 	if (selected || !HasBubbleOverride(c)) return base;
-	if (!HasAccent(c) && c.opacity == 100) return base;
+	const auto custom = outgoing ? c.outgoing : c.incoming;
+	if (!HasAccent(c) && c.opacity == 100 && !custom.isValid()) return base;
 	if (Contrast(base, fg) < 4.5) return base;
-	const auto tint = HasAccent(c) ? (outgoing ? .32 : (HasStyle(c) ? .06 : 0.)) : 0.;
+	const auto tint = custom.isValid() ? 1. : HasAccent(c) ? (outgoing ? .32 : (HasStyle(c) ? .06 : 0.)) : 0.;
 	const auto requested = (c.opacity != 100 || HasStyle(c))
 		? std::max(70, c.opacity) : 100;
 	for (int step = 0; step != 5; ++step) {
-		auto color = Mix(base, c.accent, tint * (4 - step) / 4.);
+		auto color = Mix(base, custom.isValid() ? custom : c.accent, tint * (4 - step) / 4.);
 		for (int opacity = requested; ; opacity = std::min(100, opacity + 5)) {
 			color.setAlpha(qRound(opacity * 2.55));
 			if (Contrast(Over(color, Qt::black), fg) >= 4.5
