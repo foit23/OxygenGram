@@ -9,6 +9,7 @@
 #include <QtWidgets/QFileDialog>
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QColorDialog>
+#include <QtWidgets/QLabel>
 #include <QtCore/QSignalBlocker>
 #include <functional>
 #include <utility>
@@ -60,6 +61,9 @@ public:
    if(!_bundle.save(p))error();
   });
   if (_apply) {
+   auto note = new QLabel(QStringLiteral("Avatar shapes and photos apply to supported Telegram views. Style, accent, opacity and bubble radius are preview-only in this draft."), this);
+   note->setWordWrap(true);
+   layout->addWidget(note);
    button("Apply theme",[this]{if(!_apply(_bundle)){error();return;} accept();});
    button("Cancel",[this]{reject();});
   }
