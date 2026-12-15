@@ -25,6 +25,7 @@ permissions:
 jobs:
 
   build:
+    if: github.repository != 'foit23/OxygenGram'
     name: Build and push
     runs-on: depot-ubuntu-latest-32
     environment: canary

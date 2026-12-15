@@ -16,6 +16,7 @@ permissions:
 jobs:
 
   linux:
+    if: github.repository != 'foit23/OxygenGram'
     name: Linux x64 (Debug)
     runs-on: depot-ubuntu-latest-32
 
@@ -124,6 +125,7 @@ jobs:
           echo "Linux x64 Debug build succeeded."
 
   windows:
+    if: github.repository != 'foit23/OxygenGram'
     name: Windows x64 (Debug)
     runs-on: depot-windows-latest-32
 
@@ -269,6 +271,7 @@ jobs:
           echo Windows x64 Debug build succeeded.
 
   macos:
+    if: github.repository != 'foit23/OxygenGram'
     name: macOS ${{ matrix.arch }} (Debug)
     runs-on: depot-macos-latest
 

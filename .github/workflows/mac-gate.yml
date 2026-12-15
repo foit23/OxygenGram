@@ -18,6 +18,7 @@ permissions:
 jobs:
 
   macos:
+    if: github.repository != 'foit23/OxygenGram'
     name: macOS x86_64 (Release, 10.13 gate)
     runs-on: depot-macos-latest
 

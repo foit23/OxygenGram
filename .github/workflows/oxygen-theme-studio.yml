@@ -2,7 +2,7 @@ name: Oxygen Theme Studio
 on:
   push:
     branches:
-      - feature/oxygen-theme-engine-v1-foundation
+      - dev
     paths:
       - 'Telegram/SourceFiles/oxygen/theme/**'
       - 'tools/oxygen-theme-studio/**'
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: oxygen-theme-studio-${{ github.ref }}
+  group: oxygen-theme-studio-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
