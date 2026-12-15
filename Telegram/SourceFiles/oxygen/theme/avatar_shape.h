@@ -1,6 +1,8 @@
 #pragma once
 #include "theme_config.h"
 #include <QtGui/QPainterPath>
+#include <QtGui/QPainter>
+#include <QtGui/QImage>
 #include <cmath>
 
 namespace Oxygen {
@@ -31,5 +33,23 @@ inline QPainterPath AvatarPath(const QRectF &rect, AvatarShape shape) {
   p.closeSubpath(); break;
  }
  return p;
+}
+inline QImage ApplyAvatarShape(QImage image, AvatarShape shape) {
+ if (image.isNull() || shape == AvatarShape::Square) return image;
+ const auto size = image.size();
+ auto mask = QImage(size, QImage::Format_ARGB32_Premultiplied);
+ mask.fill(Qt::transparent);
+ {
+  QPainter p(&mask);
+  p.setRenderHint(QPainter::Antialiasing);
+  p.fillPath(AvatarPath(QRectF(QPointF(), QSizeF(size)), shape), Qt::white);
+ }
+ auto result = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+ {
+  QPainter p(&result);
+  p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+  p.drawImage(0, 0, mask);
+ }
+ return result;
 }
 }
