@@ -9,6 +9,7 @@ on:
 
 jobs:
   Copyright-year:
+    if: github.repository != 'foit23/OxygenGram'
     runs-on: ubuntu-slim
     steps:
       - uses: desktop-app/action_code_updater@master
