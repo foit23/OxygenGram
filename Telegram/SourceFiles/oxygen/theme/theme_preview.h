@@ -28,8 +28,13 @@ protected:
   photo(QRect(side,0,width()-side,height()),_bundle.chat);
   photo(QRect(0,0,side,height()),_bundle.sidebar);
   QLinearGradient gradient(0,0,0,height());
-  gradient.setColorAt(0,aero?QColor("#bde4ff"):panel);
-  gradient.setColorAt(1,aero?QColor("#3878ad"):panel);
+  auto top=aero?QColor("#bde4ff"):panel;
+  auto bottom=aero?QColor("#3878ad"):panel;
+  if (!_bundle.sidebar.isNull()) {
+   top.setAlpha(180); bottom.setAlpha(180);
+  }
+  gradient.setColorAt(0,top);
+  gradient.setColorAt(1,bottom);
   p.fillRect(QRect(0,0,side,height()),gradient);
   p.fillRect(QRect(side,0,width()-side,44),panel);
   p.setPen(Qt::white); p.drawText(QRect(10,0,side-10,44),Qt::AlignVCenter,QStringLiteral("Chats"));
