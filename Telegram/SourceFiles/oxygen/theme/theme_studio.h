@@ -10,11 +10,15 @@
 #include <QtWidgets/QMessageBox>
 #include <QtWidgets/QColorDialog>
 #include <QtCore/QSignalBlocker>
+#include <functional>
+#include <utility>
 
 namespace Oxygen {
 class ThemeStudio final : public QDialog {
 public:
- explicit ThemeStudio(QWidget *parent=nullptr):QDialog(parent) {
+ using ApplyCallback = std::function<bool(const ThemeBundle &)>;
+ explicit ThemeStudio(QWidget *parent=nullptr, ThemeBundle initial={}, ApplyCallback apply={})
+ : QDialog(parent), _bundle(std::move(initial)), _apply(std::move(apply)) {
   setWindowTitle(QStringLiteral("Oxygen Theme Studio"));
   auto layout=new QVBoxLayout(this);
   _preview=new ThemePreview(this); layout->addWidget(_preview);
@@ -55,6 +59,11 @@ public:
    if(!p.endsWith(".oxygen-theme",Qt::CaseInsensitive))p+=".oxygen-theme";
    if(!_bundle.save(p))error();
   });
+  if (_apply) {
+   button("Apply theme",[this]{if(!_apply(_bundle)){error();return;} accept();});
+   button("Cancel",[this]{reject();});
+  }
+  button("Reset to defaults",[this]{_bundle=ThemeBundle();refresh();});
   refresh();
  }
 private:
@@ -75,6 +84,7 @@ private:
   _preview->setBundle(_bundle);
  }
  ThemeBundle _bundle;
+ ApplyCallback _apply;
  ThemePreview *_preview=nullptr;
  QComboBox *_style=nullptr,*_avatar=nullptr;
  QSlider *_radius=nullptr,*_opacity=nullptr;
