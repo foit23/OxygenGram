@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/chat/message_bubble.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "ui/chat/chat_style.h"
 #include "ui/chat/torn_edge.h"
@@ -265,6 +266,51 @@ void PaintPatternBubble(QPainter &p, const SimpleBubble &args) {
 
 void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 	const auto &st = args.st->messageStyle(args.outbg, args.selected);
+	const auto &config = Oxygen::Runtime::Active().config;
+	const auto hasPattern = args.outbg && args.pattern
+		&& !args.patternViewport.isEmpty() && !args.pattern->pixmap.size().isEmpty();
+	if (args.oxygenMaterial && !hasPattern && Oxygen::Material::HasBubbleOverride(config)
+		&& !args.geometry.isEmpty()) {
+		// Do not change global radius helpers: upstream media masks and
+		// geometry caches are used by many other paint paths.
+		const auto useOriginalRadius = !Oxygen::Material::HasStyle(config)
+			&& config.bubbleRadius == Oxygen::ThemeConfig().bubbleRadius;
+		const auto large = useOriginalRadius
+			? BubbleRadiusLarge() : config.bubbleRadius;
+		const auto small = useOriginalRadius
+			? BubbleRadiusSmall() : std::min(large / 2, BubbleRadiusSmall());
+		const auto radius = [&](Corner corner) -> qreal {
+			return corner == Corner::Large ? large
+				: corner == Corner::Small ? small : 0;
+		};
+		const auto shadow = (args.shadowed && args.rounding.bottomRight != Corner::None)
+			? ::st::msgShadow : 0;
+		const auto geometry = Oxygen::Runtime::BubbleGeometry(
+			QSizeF(args.geometry.size()), { radius(args.rounding.topLeft),
+				radius(args.rounding.topRight), radius(args.rounding.bottomLeft),
+				radius(args.rounding.bottomRight) }, shadow);
+		const auto color = Oxygen::Runtime::BubbleColor(st.msgBg->c,
+			st.historyTextFg->c, args.outbg, args.selected);
+		p.save();
+		p.setRenderHint(QPainter::Antialiasing);
+		p.save();
+		p.translate(args.geometry.topLeft());
+		if (!geometry.shadow.isEmpty()) p.fillPath(geometry.shadow, st.msgShadow->c);
+		p.fillPath(geometry.body, color);
+		p.restore();
+		const auto tail = [&](bool right) {
+			const auto &icon = right ? st.tailRight : st.tailLeft;
+			const auto position = QPoint(
+				args.geometry.x() + (right ? args.geometry.width() : 0),
+				args.geometry.y() + args.geometry.height());
+			const auto shift = QPoint(right ? 0 : icon.width(), icon.height());
+			icon.paint(p, position - shift, args.outerWidth, color);
+		};
+		if (args.rounding.bottomLeft == Corner::Tail) tail(false);
+		if (args.rounding.bottomRight == Corner::Tail) tail(true);
+		p.restore();
+		return;
+	}
 	const auto &bg = st.msgBg;
 	const auto sh = (args.rounding.bottomRight == Corner::None)
 		? nullptr
@@ -407,12 +453,14 @@ void PaintBubble(QPainter &p, const BubbleWithGaps &args) {
 		PaintBubble(p, args.simple);
 		return;
 	}
-	const auto rect = args.simple.geometry;
+	auto simple = args.simple;
+	simple.oxygenMaterial = false;
+	const auto rect = simple.geometry;
 	const auto left = rect.x();
 	const auto width = rect.width();
 	const auto top = rect.y();
 	const auto bottom = top + rect.height();
-	const auto pattern = UsePatternBubble(args.simple);
+	const auto pattern = UsePatternBubble(simple);
 	const auto paintStrip = [&](
 			const QImage &mask,
 			QImage &patternCache,
@@ -426,19 +474,19 @@ void PaintBubble(QPainter &p, const BubbleWithGaps &args) {
 			mask.height() / int(mask.devicePixelRatio()));
 		if (pattern) {
 			const auto wasOpacity = p.opacity();
-			p.setOpacity(PatternBubbleOpacity(args.simple, wasOpacity));
+			p.setOpacity(PatternBubbleOpacity(simple, wasOpacity));
 			PaintPatternBubblePart(
 				p,
-				args.simple.patternViewport,
-				args.simple.pattern->pixmap,
+				simple.patternViewport,
+				simple.pattern->pixmap,
 				target,
 				mask,
 				patternCache);
 			p.setOpacity(wasOpacity);
 		} else {
-			const auto &st = args.simple.st->messageStyle(
-				args.simple.outbg,
-				args.simple.selected);
+			const auto &st = simple.st->messageStyle(
+				simple.outbg,
+				simple.selected);
 			const auto color = st.msgBg->c;
 			if (solidCache.size() != mask.size() || solidColor != color) {
 				if (solidCache.size() != mask.size()) {
@@ -463,7 +511,7 @@ void PaintBubble(QPainter &p, const BubbleWithGaps &args) {
 		if (gapTop > from) {
 			PaintBubblePiece(
 				p,
-				args.simple,
+				simple,
 				QRect(left, from, width, gapTop - from),
 				(from <= top),
 				false);
@@ -487,7 +535,7 @@ void PaintBubble(QPainter &p, const BubbleWithGaps &args) {
 	if (from < bottom) {
 		PaintBubblePiece(
 			p,
-			args.simple,
+			simple,
 			QRect(left, from, width, bottom - from),
 			false,
 			true);

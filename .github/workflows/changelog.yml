@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.repository != 'foit23/OxygenGram'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -34,6 +35,7 @@ jobs:
           path: docs
 
   deploy:
+    if: github.repository != 'foit23/OxygenGram'
     needs: build
     runs-on: ubuntu-latest
     environment:

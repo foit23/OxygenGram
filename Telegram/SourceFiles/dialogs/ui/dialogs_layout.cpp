@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/ui/dialogs_layout.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "base/options.h"
 #include "core/ui_integration.h"
@@ -497,6 +498,13 @@ void PaintRow(
 		p.translate(swipeMirrored ? swipeTranslation : -swipeTranslation, 0);
 	}
 	p.fillRect(geometry, bg);
+	const auto &oxygen = Oxygen::Runtime::Active().config;
+	if (context.active && Oxygen::Material::HasAccent(oxygen)) {
+		const auto w = std::min(3, geometry.width());
+		const auto x = style::RightToLeft()
+			? geometry.x() + geometry.width() - w : geometry.x();
+		p.fillRect(QRect(x, geometry.y(), w, geometry.height()), oxygen.accent);
+	}
 	if (!(flags & Flag::TopicJumpRipple)) {
 		auto ripple = context.active
 			? st::dialogsRippleBgActive

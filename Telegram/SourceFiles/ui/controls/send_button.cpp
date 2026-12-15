@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/controls/send_button.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "lang/lang_keys.h"
 #include "lang/lang_tag.h"
@@ -347,6 +348,8 @@ void SendButton::paintCancel(QPainter &p, bool over) {
 }
 
 void SendButton::paintSend(QPainter &p, bool over) {
+	const auto &oxygen = Oxygen::Runtime::Active().config;
+	const auto accented = Oxygen::Material::HasAccent(oxygen) && !isDisabled();
 	const auto &sendIcon = over ? _st.inner.iconOver : _st.inner.icon;
 	if (const auto padding = _st.sendIconFillPadding; padding > 0) {
 		const auto ellipse = sendEllipseRect();
@@ -355,6 +358,9 @@ void SendButton::paintSend(QPainter &p, bool over) {
 			p.setPen(Qt::NoPen);
 			if (_state.fillBgOverride.isValid()) {
 				p.setBrush(_state.fillBgOverride);
+			} else if (accented) {
+				p.setBrush(Oxygen::Material::AccentAgainst(
+					st::windowBgActive->c, oxygen.accent, _st.sendIconFg->c));
 			} else {
 				p.setBrush(st::windowBgActive);
 			}
@@ -376,6 +382,10 @@ void SendButton::paintSend(QPainter &p, bool over) {
 	}
 	if (isDisabled()) {
 		const auto color = st::historyRecordVoiceFg->c;
+		sendIcon.paint(p, _st.sendIconPosition, width(), color);
+	} else if (accented && _st.sendIconFillPadding <= 0) {
+		const auto color = Oxygen::Material::AccentAgainst(
+			_st.sendIconFg->c, oxygen.accent, st::windowBg->c);
 		sendIcon.paint(p, _st.sendIconPosition, width(), color);
 	} else {
 		sendIcon.paint(p, _st.sendIconPosition, width());

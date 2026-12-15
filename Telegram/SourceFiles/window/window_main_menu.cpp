@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/window_main_menu.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "api/api_news_feed.h"
 #include "apiwrap.h"
@@ -944,7 +945,9 @@ void MainMenu::paintEvent(QPaintEvent *e) {
 	const auto clip = e->rect();
 	const auto cover = QRect(0, 0, width(), st::mainMenuCoverHeight);
 
-	p.fillRect(clip, st::mainMenuBg);
+	p.fillRect(clip, Oxygen::Runtime::SurfaceBrush(
+		QBrush(st::mainMenuBg->c), size(), devicePixelRatioF(),
+		Oxygen::Runtime::SurfaceRole::MainMenu));
 	if (cover.intersects(clip)) {
 		drawName(p);
 	}

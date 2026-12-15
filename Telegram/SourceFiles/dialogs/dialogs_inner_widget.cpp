@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "dialogs/dialogs_inner_widget.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "api/api_chat_filters.h"
 #include "api/api_feed_events.h"
@@ -1163,6 +1164,12 @@ void InnerWidget::showSavedSublists() {
 
 void InnerWidget::paintEvent(QPaintEvent *e) {
 	auto p = QPainter(this);
+	const auto revision = Oxygen::Runtime::Revision();
+	if (_oxygenThemeRevision != revision) {
+		_oxygenThemeRevision = revision;
+		_rowsScrollCache.clear();
+		_cachedRows.clear();
+	}
 
 	if (!_savedSublists && _controller->contentOverlapped(this, e)) {
 		return;
@@ -1242,7 +1249,8 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 			: _chatPreviewRow.key
 			? (row->key() == _chatPreviewRow.key)
 			: selected;
-		const auto cacheAllowed = _rowsScrollCache.scrolling()
+		const auto cacheAllowed = !Oxygen::Runtime::SidebarUsesTexture()
+			&& _rowsScrollCache.scrolling()
 			&& (!videoUserpic || !context.narrow)
 			&& !active
 			&& !cacheSelected
@@ -1376,7 +1384,12 @@ void InnerWidget::paintEvent(QPaintEvent *e) {
 				});
 			paintCachedRowOverlays(p, row, cacheKey, context);
 		} else {
+			p.save();
+			if (Oxygen::Runtime::SidebarUsesTexture()) {
+				p.setBrushOrigin(-p.transform().map(QPoint(0, 0)));
+			}
 			Ui::RowPainter::Paint(p, row, videoUserpic, context);
+			p.restore();
 		}
 		if (context.quickActionContext) {
 			context.quickActionContext = nullptr;
@@ -2206,10 +2219,14 @@ void InnerWidget::paintPeerSearchResult(
 }
 
 QBrush InnerWidget::currentBg() const {
-	return anim::brush(
+	const auto base = anim::brush(
 		st::dialogsBg,
 		st::dialogsBgOver,
 		_childListShown.current().shown);
+	return Oxygen::Runtime::SidebarBrush(
+		base,
+		width(),
+		devicePixelRatioF());
 }
 
 void InnerWidget::paintSearchTags(

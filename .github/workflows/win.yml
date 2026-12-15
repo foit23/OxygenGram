@@ -1,14 +1,16 @@
 name: Windows.
 
+# Keep only the newest Windows run for a branch/PR.
+concurrency:
+  group: windows-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 on:
   push:
-    # Pushes to the canary or private-ci branches run their own workflows.
-    branches-ignore:
-      - public-canary
-      - private-canary
-      - 'private-ci/**'
-      - 'private-ci-*'
-      - 'win7-gate-*'
+    branches: [dev]
     paths-ignore:
       - 'docs/**'
       - '**.md'
@@ -47,16 +49,18 @@ on:
       - 'Telegram/configure.sh'
       - 'Telegram/Telegram.plist'
 
+  workflow_dispatch:
+
 jobs:
 
   windows:
     name: Windows
-    runs-on: ${{ matrix.arch == 'arm64' && 'windows-11-arm' || ((github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/nightly') && 'depot-windows-latest-16' || 'windows-latest') }}
+    runs-on: ${{ github.repository == 'foit23/OxygenGram' && 'windows-latest' || (matrix.arch == 'arm64' && 'windows-11-arm' || ((github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/nightly') && 'depot-windows-latest-16' || 'windows-latest')) }}
+    timeout-minutes: 360
 
     strategy:
-      matrix:
-        arch: [x64_x86, x64, arm64]
-        generator: ["", "Ninja Multi-Config"]
+      fail-fast: false
+      matrix: ${{ fromJSON(github.repository == 'foit23/OxygenGram' && '{"arch":["x64"],"generator":[""]}' || '{"arch":["x64_x86","x64","arm64"],"generator":["","Ninja Multi-Config"]}') }}
 
     env:
       UPLOAD_ARTIFACT: "true"
@@ -76,8 +80,7 @@ jobs:
           wsl --shutdown 2> $null
           Remove-Item "C:\Android\android-sdk", "C:\Program Files\dotnet", "C:\Miniconda", "C:\msys64", "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", "$env:LOCALAPPDATA\Docker", "C:\ProgramData\DockerDesktop", "C:\Program Files\PostgreSQL", "C:\PostgreSQL", "C:\Program Files\MongoDB", "C:\Program Files\MySQL" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item "C:\ghcup", "C:\cabal", "C:\Program Files\LLVM", "C:\vcpkg", "C:\tools\kotlinc", "C:\tools\php", "C:\tools\Apache24", "C:\tools\nginx-*", "C:\selenium", "C:\SeleniumWebDrivers", "C:\Program Files\R", "C:\Program Files (x86)\R", "C:\rtools*", "C:\Program Files\Google\Chrome*", "C:\Program Files (x86)\Google\Chrome*", "C:\Program Files\Mozilla Firefox*", "C:\ProgramData\Package Cache" -Recurse -Force -ErrorAction SilentlyContinue
-          # The _Instances registry is how vswhere finds Visual Studio.
-          Get-ChildItem "C:\ProgramData\Microsoft\VisualStudio\Packages" -Exclude _Instances -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+          # Keep the Visual Studio installer and toolchain metadata intact.
           Remove-Item C:\hostedtoolcache\windows\Go*, C:\hostedtoolcache\windows\Ruby*, C:\hostedtoolcache\windows\PyPy*, C:\hostedtoolcache\windows\Java_*, C:\hostedtoolcache\windows\NuGet* -Recurse -Force -ErrorAction SilentlyContinue
           Write-Host ('{0:N1} GB -> {1:N1} GB free' -f $before, ((Get-PSDrive C).Free / 1GB))
           exit 0
@@ -97,6 +100,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           submodules: recursive
+          persist-credentials: false
           path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
 
       - name: First set up.
@@ -110,6 +114,7 @@ jobs:
 
           echo "$(sha256sum $TBUILD/$REPO_NAME/$PREPARE_PATH | awk '{ print $1 }')" >> CACHE_KEY.txt
           echo "$SDK" >> CACHE_KEY.txt
+          echo '${{ runner.os }}-${{ runner.arch }}-${{ matrix.arch }}-msvc14.44-oxygen-v1' >> CACHE_KEY.txt
           echo "CACHE_KEY=$(sha256sum CACHE_KEY.txt | awk '{ print $1 }')" >> $GITHUB_ENV
 
           echo "Configurate git for cherry-picks."
@@ -147,16 +152,14 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.TBUILD }}\ThirdParty
-          key: ${{ runner.OS }}-${{ runner.arch }}-third-party-${{ env.CACHE_KEY }}
-          restore-keys: ${{ runner.OS }}-${{ runner.arch }}-third-party-
+          key: oxygen-v1-${{ runner.OS }}-${{ runner.arch }}-third-party-${{ env.CACHE_KEY }}
 
       - name: Libraries cache.
         id: cache-libs
         uses: actions/cache@v6
         with:
           path: ${{ env.LibrariesPath }}
-          key: ${{ runner.OS }}-${{ matrix.arch }}-libs-${{ env.CACHE_KEY }}
-          restore-keys: ${{ runner.OS }}-${{ matrix.arch }}-libs-
+          key: oxygen-v1-${{ runner.OS }}-${{ matrix.arch }}-libs-${{ env.CACHE_KEY }}
 
       - name: Libraries.
         run: |
@@ -201,7 +204,7 @@ jobs:
           echo "ARTIFACT_NAME=$ARTIFACT_NAME" >> $GITHUB_ENV
 
           API="-D TDESKTOP_API_TEST=ON"
-          if [ $GITHUB_REF == 'refs/heads/nightly' ]; then
+          if [ "$GITHUB_REPOSITORY" != 'foit23/OxygenGram' ] && [ "$GITHUB_REF" == 'refs/heads/nightly' ]; then
             echo "Use the open credentials."
             API="-D TDESKTOP_API_ID=611335 -D TDESKTOP_API_HASH=d524b414d21f4d37f08684c1df41ac9c"
           fi
@@ -223,14 +226,15 @@ jobs:
           -D CMAKE_CONFIGURATION_TYPES=Debug ^
           -D CMAKE_COMPILE_WARNING_AS_ERROR=ON ^
           -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
-          -D DESKTOP_APP_DISABLE_AUTOUPDATE=OFF ^
-          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=OFF ^
+          -D DESKTOP_APP_DISABLE_AUTOUPDATE=${{ github.repository == 'foit23/OxygenGram' && 'ON' || 'OFF' }} ^
+          -D DESKTOP_APP_DISABLE_CRASH_REPORTS=${{ github.repository == 'foit23/OxygenGram' && 'ON' || 'OFF' }} ^
           %TDESKTOP_BUILD_DEFINE%
 
-          cmake --build ..\out --config Debug --parallel
+          if errorlevel 1 exit /b 1
+          cmake --build ..\out --config Debug --parallel 2
 
       - name: Move artifact.
-        if: (env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly')
+        if: github.repository != 'foit23/OxygenGram' && ((env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly'))
         run: |
           set OUT=%TBUILD%\%REPO_NAME%\out\Debug
           mkdir artifact
@@ -238,8 +242,54 @@ jobs:
           move %OUT%\Updater.exe artifact/
       - uses: actions/upload-artifact@v7
         name: Upload artifact.
-        if: (env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly')
+        if: github.repository != 'foit23/OxygenGram' && ((env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly'))
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: artifact\
           retention-days: 1
+
+      # A separate, non-release test package: no installer, updater, or
+      # automatic reuse of the official Telegram profile.
+      - name: Package OxygenGram Windows x64 test build.
+        if: github.repository == 'foit23/OxygenGram' && env.ONLY_CACHE == 'false'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = Join-Path $env:TBUILD $env:REPO_NAME
+          $out = Join-Path $repo 'out\Debug'
+          $exe = Join-Path $out 'OxygenGram.exe'
+          if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing full client executable: $exe" }
+          # Verify the PE signature and AMD64 machine field before packaging.
+          $stream = [System.IO.File]::OpenRead($exe)
+          $reader = [System.IO.BinaryReader]::new($stream)
+          try {
+            if ($reader.ReadUInt16() -ne 0x5A4D) { throw 'Not an MZ executable' }
+            $stream.Position = 0x3c
+            $stream.Position = $reader.ReadUInt32()
+            if ($reader.ReadUInt32() -ne 0x00004550 -or $reader.ReadUInt16() -ne 0x8664) {
+              throw 'Executable is not Windows AMD64'
+            }
+          } finally { $reader.Dispose() }
+          $stage = Join-Path $env:GITHUB_WORKSPACE 'oxygen-test-artifact'
+          New-Item -ItemType Directory -Force -Path (Join-Path $stage 'bin') | Out-Null
+          Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'bin\OxygenGram.exe')
+          Get-ChildItem -LiteralPath $out -Filter '*.dll' -File | Copy-Item -Destination (Join-Path $stage 'bin')
+          Copy-Item -LiteralPath (Join-Path $repo 'tools\oxygen-windows-test\Start-OxygenGram.cmd') -Destination $stage
+          Copy-Item -LiteralPath (Join-Path $repo 'tools\oxygen-windows-test\README.txt') -Destination $stage
+          Copy-Item -LiteralPath (Join-Path $repo 'tools\oxygen-windows-test\Measure-OxygenGram.ps1') -Destination $stage
+          Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $stage
+          Copy-Item -LiteralPath (Join-Path $repo 'LEGAL') -Destination $stage
+          $revision = (git -C $repo rev-parse HEAD).Trim()
+          if ($LASTEXITCODE -ne 0) { throw 'Could not identify source revision' }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'bin\OxygenGram.exe')).Hash
+          @("Source: https://github.com/$env:GITHUB_REPOSITORY/tree/$revision", "Commit: $revision", "Architecture: AMD64", "Configuration: Debug", "SHA256 bin/OxygenGram.exe: $hash", "Test API credentials; not for distribution.") | Set-Content -Encoding utf8 (Join-Path $stage 'BUILD-INFO.txt')
+          Write-Host "Packaged Windows x64 executable ($revision, SHA256 $hash)"
+
+      - name: Upload OxygenGram Windows x64 test ZIP.
+        if: github.repository == 'foit23/OxygenGram' && env.ONLY_CACHE == 'false'
+        uses: actions/upload-artifact@v7
+        with:
+          name: OxygenGram-Windows-x64-test-${{ github.sha }}
+          path: oxygen-test-artifact/
+          if-no-files-found: error
+          retention-days: 7

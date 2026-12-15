@@ -649,6 +649,7 @@ private:
 	std::vector<std::unique_ptr<CollapsedRow>> _collapsedRows;
 	not_null<const style::DialogRow*> _st;
 	mutable std::unique_ptr<Ui::TopicJumpCache> _topicJumpCache;
+	quint64 _oxygenThemeRevision = 0;
 	base::flat_map<uint64, CachedRow> _cachedRows;
 	Ui::RowsScrollCache _rowsScrollCache{[this] {
 		_cachedRows.clear();

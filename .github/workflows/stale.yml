@@ -5,6 +5,7 @@ on:
 
 jobs:
   stale:
+    if: github.repository != 'foit23/OxygenGram'
     runs-on: ubuntu-slim
     steps:
       - uses: actions/stale@v11

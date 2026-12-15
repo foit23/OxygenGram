@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "history/view/history_view_top_bar_widget.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "api/api_chat_participants.h"
 #include "apiwrap.h"
@@ -541,7 +542,10 @@ void TopBarWidget::paintEvent(QPaintEvent *e) {
 		: -st::topBarHeight;
 	const auto slidingTop = std::max(selectedButtonsTop, searchFieldTop);
 
-	p.fillRect(QRect(0, 0, width(), st::topBarHeight), st::topBarBg);
+	const auto surface = QRect(0, 0, width(), st::topBarHeight);
+	p.fillRect(surface, Oxygen::Runtime::SurfaceBrush(
+		QBrush(st::topBarBg->c), surface.size(), devicePixelRatioF(),
+		Oxygen::Runtime::SurfaceRole::ChatHeader));
 	if (slidingTop < 0) {
 		p.translate(0, slidingTop + st::topBarHeight);
 		paintTopBar(p);

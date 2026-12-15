@@ -18,6 +18,7 @@ permissions:
 jobs:
 
   windows:
+    if: github.repository != 'foit23/OxygenGram'
     name: Windows x64 (Release, Win7 gate)
     runs-on: depot-windows-latest-32
 

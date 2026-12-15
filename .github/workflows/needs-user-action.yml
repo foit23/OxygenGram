@@ -8,6 +8,7 @@ on:
 
 jobs:
   needs-user-action:
+    if: github.repository != 'foit23/OxygenGram'
     runs-on: ubuntu-slim
     steps:
       - uses: lee-dohm/no-response@v0.5.0

@@ -6,6 +6,7 @@ on:
 
 jobs:
   comment:
+    if: github.repository != 'foit23/OxygenGram'
     runs-on: ubuntu-slim
     steps:
       - name: Process an issue.

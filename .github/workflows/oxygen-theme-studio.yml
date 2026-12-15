@@ -1,0 +1,55 @@
+name: Oxygen Theme Studio
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'Telegram/SourceFiles/oxygen/theme/**'
+      - 'tools/oxygen-theme-studio/**'
+      - '.github/workflows/oxygen-theme-studio.yml'
+  pull_request:
+    paths:
+      - 'Telegram/SourceFiles/oxygen/theme/**'
+      - 'tools/oxygen-theme-studio/**'
+      - '.github/workflows/oxygen-theme-studio.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: oxygen-theme-studio-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  standalone:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Qt 6
+        run: sudo apt-get update && sudo apt-get install -y qt6-base-dev qt6-base-dev-tools
+      - name: Configure
+        run: cmake -S tools/oxygen-theme-studio -B build-oxygen -DCMAKE_BUILD_TYPE=Debug
+      - name: Compile
+        run: cmake --build build-oxygen --parallel 2
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build-oxygen --output-on-failure
+      - name: Synthetic rendering benchmark
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          set -o pipefail
+          ./build-oxygen/oxygen-theme-benchmark | tee oxygen-performance.csv
+          cat oxygen-performance.csv >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload benchmark CSV
+        uses: actions/upload-artifact@v7
+        with:
+          name: OxygenThemeEngine-performance-${{ github.sha }}
+          path: oxygen-performance.csv
+          if-no-files-found: error
+          retention-days: 7

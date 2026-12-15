@@ -215,7 +215,7 @@ void ComputeInstallationTag() {
 	}
 }
 
-bool MoveLegacyAlphaFolder(const QString &folder, const QString &file) {
+[[maybe_unused]] bool MoveLegacyAlphaFolder(const QString &folder, const QString &file) {
 	const auto was = cExeDir() + folder;
 	const auto now = cExeDir() + u"TelegramForcePortable"_q;
 	if (QDir(was).exists() && !QDir(now).exists()) {
@@ -237,7 +237,7 @@ bool MoveLegacyAlphaFolder(const QString &folder, const QString &file) {
 	return true;
 }
 
-bool MoveLegacyAlphaFolder() {
+[[maybe_unused]] bool MoveLegacyAlphaFolder() {
 	if (!MoveLegacyAlphaFolder(u"TelegramAlpha_data"_q, u"alpha"_q)
 		|| !MoveLegacyAlphaFolder(u"TelegramBeta_data"_q, u"beta"_q)) {
 		return false;
@@ -246,11 +246,15 @@ bool MoveLegacyAlphaFolder() {
 }
 
 bool CheckPortableVersionFolder() {
+#ifdef Q_OS_WIN
+	// Never migrate Telegram's legacy or portable data into OxygenGram.
+	const auto portable = cExeDir() + u"OxygenGramForcePortable"_q;
+#else
 	if (!MoveLegacyAlphaFolder()) {
 		return false;
 	}
-
 	const auto portable = cExeDir() + u"TelegramForcePortable"_q;
+#endif
 	QFile key(portable + u"/tdata/alpha"_q);
 	if (cAlphaVersion()) {
 		Assert(*AlphaPrivateKey != 0);
@@ -340,7 +344,11 @@ void Launcher::init() {
 	prepareSettings();
 	initQtMessageLogging();
 
+#ifdef Q_OS_WIN
+	QApplication::setApplicationName(u"OxygenGram"_q);
+#else
 	QApplication::setApplicationName(u"TelegramDesktop"_q);
+#endif
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 	// fallback session management is useless for tdesktop since it doesn't have

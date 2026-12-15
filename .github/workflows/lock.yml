@@ -6,6 +6,7 @@ on:
 
 jobs:
   lock:
+    if: github.repository != 'foit23/OxygenGram'
     runs-on: ubuntu-slim
     steps:
       - uses: dessant/lock-threads@v6
