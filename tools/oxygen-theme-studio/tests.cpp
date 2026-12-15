@@ -71,6 +71,20 @@ int main(int argc,char **argv) {
  if(Material::RenderSurface(noBlur,base,photo,QSize(120,80))==g)return 24;
  const auto accent=Material::AccentAgainst(QColor("#0078d7"),Qt::white,Qt::white);
  if(Material::Contrast(accent,Qt::white)<3.)return 25;
+ // Clear a cached surface on passthrough, then force a fresh render.
+ cache.brush(normal,4,brush,QImage(),QSize(120,80),2.);
+ cache.brush(aero,3,brush,photo,QSize(121,80),2.);
+ if(cache.renders()!=4)return 26;
+ if(ThemeBundle::validSize(QSize(0,1)) || ThemeBundle::validSize(QSize(9000,1))
+  || ThemeBundle::validSize(QSize(8192,8192)))return 27;
+ if(!ThemeBundle::decode(QByteArray("GIF89a")).isNull())return 28;
+ auto badColor=normal.toJson();badColor["accent"]="#805288c1";
+ if(ThemeConfig::fromJson(badColor))return 29;
+ QImage metadata(12,12,QImage::Format_ARGB32);metadata.fill(Qt::transparent);
+ metadata.setPixelColor(5,5,Qt::red);metadata.setText("Comment","private");
+ const auto clean=ThemeBundle::decode(ThemeBundle::encodePhoto(metadata));
+ if(clean.isNull() || !clean.textKeys().isEmpty() || clean.pixelColor(5,5)!=QColor(Qt::red)
+  || clean.pixelColor(0,0).alpha()!=0)return 30;
  auto invalid=ThemeConfig().toJson();invalid["opacity"]=101;
  if(ThemeConfig::fromJson(invalid))return 3;
  QTemporaryDir dir;if(!dir.isValid())return 4;

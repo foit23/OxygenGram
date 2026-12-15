@@ -241,7 +241,10 @@ class SurfaceCache {
 public:
 	QBrush brush(const ThemeConfig &c, quint64 revision, const QBrush &base,
 			const QImage &photo, QSize logical, qreal dpr) {
-		if ((!HasStyle(c) && photo.isNull()) || logical.isEmpty()) return base;
+		if ((!HasStyle(c) && photo.isNull()) || logical.isEmpty()) {
+			clear();
+			return base;
+		}
 		const auto pixels = QSize(qBound(1, qRound(logical.width() * dpr), 1536),
 			qBound(1, qRound(logical.height() * dpr), 1536));
 		const auto tint = base.color();
@@ -264,6 +267,10 @@ public:
 			++_renders;
 		}
 		return _brush;
+	}
+	void clear() {
+		_valid = false;
+		_brush = QBrush();
 	}
 	quint64 renders() const { return _renders; }
 private:

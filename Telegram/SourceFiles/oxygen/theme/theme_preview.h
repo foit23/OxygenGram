@@ -18,16 +18,14 @@ protected:
   const auto glass=c.style==VisualStyle::LiquidGlass;
   const auto aero=c.style==VisualStyle::Windows7;
   const auto side=width()/3;
-  p.fillRect(rect(),QColor("#344866"));
+  p.fillRect(rect(),QColor(QStringLiteral("#344866")));
   const auto photo=[&](const QRect &r,const QImage &im) {
-   if(im.isNull()) return;
-   const auto scaled=im.size().scaled(r.size(),Qt::KeepAspectRatioByExpanding);
-   const QRect target(r.center()-QPoint(scaled.width()/2,scaled.height()/2),scaled);
-   p.save(); p.setClipRect(r); p.drawImage(target,im); p.restore();
+   p.save(); p.setClipRect(r,Qt::IntersectClip);
+   Material::DrawCover(p,QRectF(r),im); p.restore();
   };
   photo(QRect(side,0,width()-side,height()),_bundle.chat);
   photo(QRect(0,0,side,height()),_bundle.sidebar);
-  const auto base=QBrush(QColor("#263449"));
+  const auto base=QBrush(QColor(QStringLiteral("#263449")));
   const auto sidebar=QRect(0,0,side,height());
   const auto header=QRect(side,0,width()-side,44);
   p.fillRect(sidebar,_sidebarCache.brush(c,_revision,base,_bundle.sidebar,sidebar.size(),devicePixelRatioF()));
@@ -45,7 +43,7 @@ protected:
   for(int i=0;i<3;++i) {
    const auto w=(width()-side)*0.72;
    const QRectF r(i==1?width()-w-12:side+12,58+i*42,w,34);
-   const auto bubble=Material::BubbleColor(c,QColor(i==1?"#344861":"#263449"),Qt::white,i==1,false);
+   const auto bubble=Material::BubbleColor(c,QColor(i==1?QStringLiteral("#344861"):QStringLiteral("#263449")),Qt::white,i==1,false);
    p.setBrush(bubble);
    p.setPen(glass||aero?QPen(QColor(255,255,255,100)):QPen(Qt::NoPen));
    p.drawPath(Material::BubblePath(r,{qreal(c.bubbleRadius),qreal(c.bubbleRadius),qreal(c.bubbleRadius),qreal(c.bubbleRadius)}));

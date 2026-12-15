@@ -181,7 +181,9 @@ void ValidateUserpicCache(
 			view.cached = Images::Circle(std::move(view.cached));
 		}
 	} else {
-		if (view.cached.size() != full) {
+		if (view.cached.size() != full
+			|| view.cached.format() != QImage::Format_ARGB32_Premultiplied
+			|| view.cached.devicePixelRatio() != 1.) {
 			view.cached = QImage(full, QImage::Format_ARGB32_Premultiplied);
 		}
 		view.cached.fill(Qt::transparent);

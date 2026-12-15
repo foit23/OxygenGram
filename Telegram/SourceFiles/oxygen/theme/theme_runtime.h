@@ -65,6 +65,8 @@ inline quint64 Revision() {
 	return ActiveState().revision;
 }
 
+inline void ClearSurfaceCaches();
+
 inline bool Apply(const ThemeBundle &bundle) {
 	if (!OnGuiThread()) {
 		return false;
@@ -76,8 +78,10 @@ inline bool Apply(const ThemeBundle &bundle) {
 	auto &state = ActiveState();
 	state.path = path;
 	state.workingDir = cWorkingDir();
-	state.bundle = bundle;
+	// Re-read the canonical stored images so Apply and restart show the same result.
+	state.bundle = ThemeBundle::load(path).value_or(bundle);
 	++state.revision;
+	ClearSurfaceCaches();
 	for (const auto widget : QApplication::allWidgets()) {
 		widget->update();
 	}
@@ -90,6 +94,14 @@ inline void DrawCover(QPainter &p, const QRectF &target, const QImage &image) {
 }
 
 enum class SurfaceRole { Sidebar, SidebarChrome, ChatHeader, Composer, ReplyPanel, MainMenu };
+inline auto &SurfaceCaches() {
+	static std::array<Material::SurfaceCache, 6> caches;
+	return caches;
+}
+
+inline void ClearSurfaceCaches() {
+	for (auto &cache : SurfaceCaches()) cache.clear();
+}
 
 inline bool SidebarUsesTexture() {
 	const auto &bundle = Active();
@@ -108,10 +120,10 @@ inline QBrush SurfaceBrush(const QBrush &base, QSize logical, qreal dpr,
 	// Default chrome must keep the original Telegram palette; only the
 	// independently configured sidebar wallpaper overrides it.
 	if (!Material::HasStyle(bundle.config) && role != SurfaceRole::Sidebar) {
+		SurfaceCaches()[static_cast<int>(role)].clear();
 		return base;
 	}
-	static std::array<Material::SurfaceCache, 6> caches;
-	return caches[static_cast<int>(role)].brush(
+	return SurfaceCaches()[static_cast<int>(role)].brush(
 		bundle.config, Revision(), base, photo, logical, dpr);
 }
 
