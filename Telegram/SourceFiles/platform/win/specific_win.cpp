@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "platform/win/specific_win.h"
+#include "oxygen/theme/brand/oxygen_mark.h"
 
 #include "platform/win/main_window_win.h"
 #include "platform/win/notifications_manager_win.h"
@@ -368,7 +369,8 @@ void start() {
 void finish() {
 }
 
-void SetApplicationIcon(const QIcon &icon) {
+void SetApplicationIcon(const QIcon &) {
+	static const auto icon = Oxygen::BrandIcon();
 	QApplication::setWindowIcon(icon);
 }
 

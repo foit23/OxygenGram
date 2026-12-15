@@ -2,6 +2,8 @@
 #include <QtGui/QPainter>
 #include <QtGui/QLinearGradient>
 #include <QtGui/QPainterPath>
+#include <QtGui/QIcon>
+#include <QtGui/QPixmap>
 namespace Oxygen {
 inline void PaintMark(QPainter &p,const QRectF &rect) {
  p.save();
@@ -19,5 +21,14 @@ inline void PaintMark(QPainter &p,const QRectF &rect) {
  p.setPen(Qt::NoPen);p.setBrush(QColor(QStringLiteral("#efffff")));
  p.drawEllipse(QRectF(94,24,12,12));
  p.restore();
+}
+inline QIcon BrandIcon() {
+ QIcon icon;
+ for(const auto size:{16,24,32,48,64,128,256}) {
+  QPixmap pixmap(size,size);pixmap.fill(Qt::transparent);
+  {QPainter p(&pixmap);PaintMark(p,QRectF(0,0,size,size));}
+  icon.addPixmap(pixmap);
+ }
+ return icon;
 }
 }

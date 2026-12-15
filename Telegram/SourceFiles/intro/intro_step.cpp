@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "intro/intro_step.h"
+#include "oxygen/theme/brand/oxygen_mark.h"
 
 #include "api/api_peer_photo.h"
 #include "apiwrap.h"
@@ -482,7 +483,8 @@ void Step::paintCover(QPainter &p, int top) {
 		planeLeft += deltaLeft;
 	//	planeTop += top;
 	}
-	st::introCoverIcon.paint(p, planeLeft, planeTop, width());
+	Oxygen::PaintMark(p, QRectF(planeLeft, planeTop,
+		st::introCoverIcon.width(), st::introCoverIcon.height()));
 }
 
 int Step::contentLeft() const {

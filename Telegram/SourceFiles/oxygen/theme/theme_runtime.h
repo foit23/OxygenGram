@@ -120,8 +120,16 @@ inline QBrush SurfaceBrush(const QBrush &base, QSize logical, qreal dpr,
 	// Default chrome must keep the original Telegram palette; only the
 	// independently configured sidebar wallpaper overrides it.
 	const auto custom = sidebar ? bundle.config.sidebarColor : bundle.config.headerColor;
-	const auto safeBase = custom.isValid()
-		? QBrush(Material::Mix(base.color(), custom, .25)) : base;
+	auto safeBase = base;
+	if (custom.isValid() && base.style() == Qt::SolidPattern) {
+		for (const auto amount : { .25, .15, .05 }) {
+			const auto candidate = Material::Mix(base.color(), custom, amount);
+			if (std::abs(Material::Luminance(candidate) - Material::Luminance(base.color())) <= .07) {
+				safeBase = QBrush(candidate);
+				break;
+			}
+		}
+	}
 	if (!Material::HasStyle(bundle.config) && role != SurfaceRole::Sidebar) {
 		SurfaceCaches()[static_cast<int>(role)].clear();
 		return safeBase;

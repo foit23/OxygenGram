@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "intro/intro_start.h"
+#include "oxygen/theme/studio_locale.h"
 
 #include "intro/intro_qr.h"
 #include "lang/lang_keys.h"
@@ -21,8 +22,10 @@ StartWidget::StartWidget(
 	not_null<Data*> data)
 : Step(parent, account, data, true) {
 	setMouseTracking(true);
-	setTitleText(rpl::single(u"Telegram Desktop"_q));
-	setDescriptionText(tr::lng_intro_about());
+	setTitleText(rpl::single(u"OxygenGram"_q));
+	setDescriptionText(rpl::single(Oxygen::L(
+		"An unofficial Telegram client. Make it yours.",
+		"Неофициальный клиент Telegram. Настрой его под себя.")));
 	show();
 }
 

@@ -16,6 +16,8 @@
 #include <QtWidgets/QScrollArea>
 #include <QtWidgets/QListWidget>
 #include <QtWidgets/QInputDialog>
+#include <QtWidgets/QLineEdit>
+#include <QtGui/QIcon>
 #include <QtCore/QSignalBlocker>
 #include <QtCore/QStandardPaths>
 #include <QtGui/QPixmap>
@@ -31,6 +33,7 @@ public:
  :QDialog(parent),_bundle(std::move(initial)),_apply(std::move(apply)),
  _library(libraryPath.isEmpty()?QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath(QStringLiteral("oxygen-themes")):libraryPath) {
   setWindowTitle(L("Oxygen Theme Studio","Студия тем Oxygen"));
+  setWindowIcon(BrandIcon());
   resize(1050,680);
   auto outer=new QVBoxLayout(this);outer->setContentsMargins(22,18,22,18);outer->setSpacing(14);
   auto heading=new QLabel(L("OXYGEN / THEME STUDIO","OXYGEN / СТУДИЯ ТЕМ"),this);

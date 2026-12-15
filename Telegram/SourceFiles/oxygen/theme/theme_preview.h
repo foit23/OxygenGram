@@ -5,6 +5,8 @@
 #include "studio_locale.h"
 #include "brand/oxygen_mark.h"
 #include <QtGui/QPainter>
+#include <QtGui/QFontDatabase>
+#include <QtCore/QStringList>
 #include <QtWidgets/QWidget>
 
 namespace Oxygen {
@@ -30,11 +32,9 @@ protected:
   p.save();p.setBrushOrigin(header.topLeft());
   p.fillRect(header,_headerCache.brush(c,_revision,headerBase,
    Material::HasStyle(c)?_bundle.chat:QImage(),header.size(),devicePixelRatioF()));p.restore();
-  auto font=p.font();
+  auto font=c.fontFamily==2?QFontDatabase::systemFont(QFontDatabase::FixedFont):p.font();
+  if(c.fontFamily==1){font.setFamily(QStringLiteral("serif"));font.setStyleHint(QFont::Serif);}
   font.setPixelSize(c.fontSize);
-  if(c.fontFamily==1)font.setStyleHint(QFont::Serif);
-  else if(c.fontFamily==2)font.setStyleHint(QFont::Monospace);
-  else font.setStyleHint(QFont::SansSerif);
   p.setFont(font);p.setPen(Qt::white);
   PaintMark(p,QRectF(12,12,30,30));
   p.drawText(QRect(48,0,side-52,56),Qt::AlignVCenter,L("Chats","Чаты"));
