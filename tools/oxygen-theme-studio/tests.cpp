@@ -11,7 +11,13 @@ int main(int argc,char **argv) {
   if(!r || r->style!=c.style || r->bubbleRadius!=c.bubbleRadius)return 1;
  }
  for(int i=0;i<5;++i){
-  if(AvatarPath(QRectF(0,0,40,40),AvatarShape(i)).isEmpty())return 2;
+  const auto shape=AvatarShape(i);
+  if(AvatarPath(QRectF(0,0,40,40),shape).isEmpty())return 2;
+  QImage source(64,64,QImage::Format_ARGB32_Premultiplied);
+  source.fill(Qt::red);
+  const auto result=ApplyAvatarShape(source,shape);
+  if(result.size()!=source.size() || result.pixelColor(32,32)!=QColor(Qt::red))return 9;
+  if((result.pixelColor(0,0).alpha()==255)!=(shape==AvatarShape::Square))return 10;
  }
  auto invalid=ThemeConfig().toJson();invalid["opacity"]=101;
  if(ThemeConfig::fromJson(invalid))return 3;
