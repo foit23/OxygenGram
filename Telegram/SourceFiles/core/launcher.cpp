@@ -215,7 +215,7 @@ void ComputeInstallationTag() {
 	}
 }
 
-bool MoveLegacyAlphaFolder(const QString &folder, const QString &file) {
+[[maybe_unused]] bool MoveLegacyAlphaFolder(const QString &folder, const QString &file) {
 	const auto was = cExeDir() + folder;
 	const auto now = cExeDir() + u"TelegramForcePortable"_q;
 	if (QDir(was).exists() && !QDir(now).exists()) {
@@ -237,7 +237,7 @@ bool MoveLegacyAlphaFolder(const QString &folder, const QString &file) {
 	return true;
 }
 
-bool MoveLegacyAlphaFolder() {
+[[maybe_unused]] bool MoveLegacyAlphaFolder() {
 	if (!MoveLegacyAlphaFolder(u"TelegramAlpha_data"_q, u"alpha"_q)
 		|| !MoveLegacyAlphaFolder(u"TelegramBeta_data"_q, u"beta"_q)) {
 		return false;

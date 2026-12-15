@@ -18,7 +18,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #endif // TDESKTOP_ALLOW_CLOSED_ALPHA
 
 // used in Updater.cpp and Setup.iss for Windows
-#ifdef Q_OS_WIN
+#ifdef _WIN32
 constexpr auto AppId = "{AB12D6FE-294C-4D0F-BB7A-2E73CF86F309}"_cs;
 constexpr auto AppNameOld = "OxygenGram Legacy"_cs;
 constexpr auto AppName = "OxygenGram"_cs;

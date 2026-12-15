@@ -2240,7 +2240,7 @@ void Application::RegisterUrlScheme() {
 #ifdef Q_OS_WIN
 	// Do not take over Telegram/TON URL protocols from the official client.
 	return;
-#endif
+#else
 	const auto arguments = Launcher::Instance().customWorkingDir()
 		? u"-workdir \"%1\""_q.arg(cWorkingDir())
 		: QString();
@@ -2277,6 +2277,7 @@ void Application::RegisterUrlScheme() {
 		.displayAppName = AppName.utf16(),
 		.displayAppDescription = AppName.utf16(),
 	});
+#endif
 }
 
 bool IsAppLaunched() {
