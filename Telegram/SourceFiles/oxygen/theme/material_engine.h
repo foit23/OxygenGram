@@ -59,6 +59,7 @@ inline qreal Contrast(QColor a, QColor b) {
 inline QColor BubbleColor(const ThemeConfig &c, QColor base, QColor fg,
 		bool outgoing, bool selected) {
 	if (selected || !HasBubbleOverride(c)) return base;
+	if (!HasAccent(c) && c.opacity == 100) return base;
 	if (Contrast(base, fg) < 4.5) return base;
 	const auto tint = HasAccent(c) ? (outgoing ? .32 : (HasStyle(c) ? .06 : 0.)) : 0.;
 	const auto requested = (c.opacity != 100 || HasStyle(c))
@@ -97,6 +98,43 @@ inline QPainterPath BubblePath(QRectF rect, std::array<qreal, 4> r) {
 	return path;
 }
 
+struct BubbleGeometry {
+	QPainterPath body;
+	QPainterPath shadow;
+};
+
+// Geometry is local to the bubble, so scrolling never invalidates it.
+// Keep a small fixed-size cache, including selection fragments.
+class BubbleGeometryCache {
+public:
+	BubbleGeometry get(QSizeF size, std::array<qreal, 4> radii, qreal shadow) {
+		for (const auto &entry : _entries) {
+			if (entry.valid && entry.size == size && entry.radii == radii
+				&& entry.shadow == shadow) return entry.geometry;
+		}
+		auto geometry = BubbleGeometry{ BubblePath(QRectF(QPointF(), size), radii), {} };
+		if (shadow > 0) {
+			geometry.shadow = geometry.body.translated(0., shadow)
+				.subtracted(geometry.body);
+		}
+		_entries[_next++ % _entries.size()] = { true, size, radii, shadow, geometry };
+		++_renders;
+		return geometry;
+	}
+	quint64 renders() const { return _renders; }
+private:
+	struct Entry {
+		bool valid = false;
+		QSizeF size;
+		std::array<qreal, 4> radii{};
+		qreal shadow = 0;
+		BubbleGeometry geometry;
+	};
+	std::array<Entry, 32> _entries;
+	size_t _next = 0;
+	quint64 _renders = 0;
+};
+
 inline void DrawCover(QPainter &p, const QRectF &target, const QImage &image) {
 	if (image.isNull() || target.isEmpty()) return;
 	const auto scale = std::max(target.width() / image.width(),
@@ -116,6 +154,7 @@ inline QImage RenderSurface(const ThemeConfig &c, QColor base,
 	pixels = QSize(qBound(1, pixels.width(), 1536),
 		qBound(1, pixels.height(), 1536));
 	auto image = QImage(pixels, QImage::Format_ARGB32_Premultiplied);
+	if (image.isNull()) return {};
 	base.setAlpha(255);
 	image.fill(base);
 	auto p = QPainter(&image);
@@ -146,7 +185,10 @@ inline QImage RenderSurface(const ThemeConfig &c, QColor base,
 			: (c.opacity == 100 ? 180 : qRound(2.55 * std::max(65, c.opacity))));
 		p.fillRect(rect, tint);
 	}
-	if (!HasStyle(c)) return image;
+	if (!HasStyle(c)) {
+		p.end();
+		return image;
+	}
 
 	const auto light = Luminance(base) > .45;
 	const auto sheen = light ? QColor(Qt::white) : QColor(180, 210, 255);
@@ -176,6 +218,7 @@ inline QImage RenderSurface(const ThemeConfig &c, QColor base,
 		break;
 	}
 	p.fillRect(rect, gradient);
+	p.end();
 	return image;
 }
 
@@ -194,6 +237,7 @@ public:
 		if (!_valid || _revision != revision || _logical != logical
 			|| _pixels != pixels || _tint != tint || _imageKey != imageKey) {
 			auto image = RenderSurface(c, tint, photo, pixels);
+			if (image.isNull()) return base;
 			_brush = QBrush(image);
 			_brush.setColor(tint);
 			_brush.setTransform(QTransform::fromScale(

@@ -57,6 +57,18 @@ int main(int argc,char **argv) {
  auto rounded=Material::BubblePath(QRectF(0,0,40,20),{32,32,32,32});
  if(!square.contains(QPointF(1,1)) || rounded.contains(QPointF(1,1))
   || !rounded.contains(QPointF(20,10)) || rounded.boundingRect()!=QRectF(0,0,40,20))return 20;
+ Material::BubbleGeometryCache geometryCache;
+ const auto shape1=geometryCache.get(QSizeF(40,20),{8,8,2,2},1);
+ const auto shape2=geometryCache.get(QSizeF(40,20),{8,8,2,2},1);
+ if(geometryCache.renders()!=1 || shape1.body!=shape2.body || shape1.shadow.isEmpty())return 21;
+ geometryCache.get(QSizeF(42,20),{8,8,2,2},1);
+ geometryCache.get(QSizeF(42,20),{0,0,0,0},0);
+ if(geometryCache.renders()!=3)return 22;
+ auto geometryOnly=normal; geometryOnly.bubbleRadius=4;
+ const QColor translucent(255,255,255,230);
+ if(Material::BubbleColor(geometryOnly,translucent,fg,false,false)!=translucent)return 23;
+ auto noBlur=glass; noBlur.blur=0;
+ if(Material::RenderSurface(noBlur,base,photo,QSize(120,80))==g)return 24;
  auto invalid=ThemeConfig().toJson();invalid["opacity"]=101;
  if(ThemeConfig::fromJson(invalid))return 3;
  QTemporaryDir dir;if(!dir.isValid())return 4;

@@ -18,7 +18,6 @@ protected:
   const auto glass=c.style==VisualStyle::LiquidGlass;
   const auto aero=c.style==VisualStyle::Windows7;
   const auto side=width()/3;
-  const auto panel=QColor(30,40,55,c.opacity*255/100);
   p.fillRect(rect(),QColor("#344866"));
   const auto photo=[&](const QRect &r,const QImage &im) {
    if(im.isNull()) return;

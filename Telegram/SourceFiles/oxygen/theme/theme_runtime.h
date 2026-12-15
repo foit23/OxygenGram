@@ -18,6 +18,7 @@ namespace Runtime {
 struct State {
 	ThemeBundle bundle;
 	QString path;
+	QString workingDir;
 	quint64 revision = 0;
 };
 
@@ -43,13 +44,14 @@ inline const ThemeBundle &Active() {
 		return defaults;
 	}
 	auto &state = ActiveState();
-	const auto path = ActivePath();
-	if (path.isEmpty()) {
+	const auto dir = cWorkingDir();
+	if (dir.isEmpty()) {
 		return defaults;
 	}
-	if (state.path != path) {
-		state.path = path;
-		state.bundle = ThemeBundle::load(path).value_or(ThemeBundle());
+	if (state.workingDir != dir) {
+		state.workingDir = dir;
+		state.path = QDir(dir).filePath(QStringLiteral("tdata/oxygen-active.oxygen-theme"));
+		state.bundle = ThemeBundle::load(state.path).value_or(ThemeBundle());
 		++state.revision;
 	}
 	return state.bundle;
@@ -73,6 +75,7 @@ inline bool Apply(const ThemeBundle &bundle) {
 	}
 	auto &state = ActiveState();
 	state.path = path;
+	state.workingDir = cWorkingDir();
 	state.bundle = bundle;
 	++state.revision;
 	for (const auto widget : QApplication::allWidgets()) {
@@ -112,6 +115,15 @@ inline QBrush SurfaceBrush(const QBrush &base, QSize logical, qreal dpr,
 
 inline QBrush SidebarBrush(const QBrush &base, int width, qreal dpr) {
 	return SurfaceBrush(base, QSize(width, 640), dpr, SurfaceRole::Sidebar);
+}
+
+inline Material::BubbleGeometry BubbleGeometry(QSizeF size,
+		std::array<qreal, 4> radii, qreal shadow) {
+	if (!OnGuiThread()) {
+		return { Material::BubblePath(QRectF(QPointF(), size), radii), {} };
+	}
+	static Material::BubbleGeometryCache cache;
+	return cache.get(size, radii, shadow);
 }
 
 // Bubble colors may run thousands of times while scrolling. Cache a small

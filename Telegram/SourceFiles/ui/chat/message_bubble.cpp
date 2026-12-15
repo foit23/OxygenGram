@@ -281,21 +281,21 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 			return corner == Corner::Large ? large
 				: corner == Corner::Small ? small : 0;
 		};
-		const auto path = Oxygen::Material::BubblePath(
-			QRectF(args.geometry), { radius(args.rounding.topLeft),
+		const auto shadow = (args.shadowed && args.rounding.bottomRight != Corner::None)
+			? ::st::msgShadow : 0;
+		const auto geometry = Oxygen::Runtime::BubbleGeometry(
+			QSizeF(args.geometry.size()), { radius(args.rounding.topLeft),
 				radius(args.rounding.topRight), radius(args.rounding.bottomLeft),
-				radius(args.rounding.bottomRight) });
+				radius(args.rounding.bottomRight) }, shadow);
 		const auto color = Oxygen::Runtime::BubbleColor(st.msgBg->c,
 			st.historyTextFg->c, args.outbg, args.selected);
 		p.save();
 		p.setRenderHint(QPainter::Antialiasing);
-		if (args.shadowed && args.rounding.bottomRight != Corner::None) {
-			// Draw only the portion of the shadow outside the bubble:
-			// translucent material must not darken over its own shadow.
-			auto shadow = path.translated(0., ::st::msgShadow).subtracted(path);
-			p.fillPath(shadow, st.msgShadow->c);
-		}
-		p.fillPath(path, color);
+		p.save();
+		p.translate(args.geometry.topLeft());
+		if (!geometry.shadow.isEmpty()) p.fillPath(geometry.shadow, st.msgShadow->c);
+		p.fillPath(geometry.body, color);
+		p.restore();
 		const auto tail = [&](bool right) {
 			const auto &icon = right ? st.tailRight : st.tailLeft;
 			const auto position = QPoint(
