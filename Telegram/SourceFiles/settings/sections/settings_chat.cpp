@@ -6,6 +6,8 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "settings/sections/settings_chat.h"
+#include "oxygen/theme/theme_runtime.h"
+#include "oxygen/theme/theme_studio.h"
 
 #include "base/platform/base_platform_info.h"
 #include "base/timer_rpl.h"
@@ -2156,6 +2158,22 @@ void SetupThemeSettings(
 		not_null<Window::SessionController*> controller,
 		not_null<Ui::VerticalLayout*> container,
 		HighlightRegistry *highlights) {
+	AddButtonWithIcon(
+		container,
+		rpl::single(QStringLiteral("Oxygen Theme Studio")),
+		st::settingsButton,
+		{ &st::menuIconPalette }
+	)->addClickHandler([=] {
+		const auto studio = new Oxygen::ThemeStudio(
+			container->window(),
+			Oxygen::Runtime::Active(),
+			[](const Oxygen::ThemeBundle &bundle) {
+				return Oxygen::Runtime::Apply(bundle);
+			});
+		studio->setAttribute(Qt::WA_DeleteOnClose);
+		studio->setWindowModality(Qt::WindowModal);
+		studio->open();
+	});
 	AddPeerColorButton(
 		container,
 		controller->uiShow(),
