@@ -6,8 +6,8 @@ if not exist "%PROFILE%\" (
   echo Failed to create the isolated test profile.
   exit /b 1
 )
-if not exist "%~dp0bin\Telegram.exe" (
-  echo Missing bin\Telegram.exe. Extract the entire ZIP first.
+if not exist "%~dp0bin\OxygenGram.exe" (
+  echo Missing bin\OxygenGram.exe. Extract the entire ZIP first.
   exit /b 1
 )
-start "" "%~dp0bin\Telegram.exe" -workdir "%PROFILE%" -noupdate
+start "" "%~dp0bin\OxygenGram.exe" -workdir "%PROFILE%" -noupdate

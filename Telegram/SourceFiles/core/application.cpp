@@ -2237,6 +2237,10 @@ void Application::startShortcuts() {
 }
 
 void Application::RegisterUrlScheme() {
+#ifdef Q_OS_WIN
+	// Do not take over Telegram/TON URL protocols from the official client.
+	return;
+#endif
 	const auto arguments = Launcher::Instance().customWorkingDir()
 		? u"-workdir \"%1\""_q.arg(cWorkingDir())
 		: QString();

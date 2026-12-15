@@ -257,7 +257,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $repo = Join-Path $env:TBUILD $env:REPO_NAME
           $out = Join-Path $repo 'out\Debug'
-          $exe = Join-Path $out 'Telegram.exe'
+          $exe = Join-Path $out 'OxygenGram.exe'
           if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Missing full client executable: $exe" }
           # Verify the PE signature and AMD64 machine field before packaging.
           $stream = [System.IO.File]::OpenRead($exe)
@@ -272,16 +272,17 @@ jobs:
           } finally { $reader.Dispose() }
           $stage = Join-Path $env:GITHUB_WORKSPACE 'oxygen-test-artifact'
           New-Item -ItemType Directory -Force -Path (Join-Path $stage 'bin') | Out-Null
-          Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'bin\Telegram.exe')
+          Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'bin\OxygenGram.exe')
           Get-ChildItem -LiteralPath $out -Filter '*.dll' -File | Copy-Item -Destination (Join-Path $stage 'bin')
           Copy-Item -LiteralPath (Join-Path $repo 'tools\oxygen-windows-test\Start-OxygenGram.cmd') -Destination $stage
           Copy-Item -LiteralPath (Join-Path $repo 'tools\oxygen-windows-test\README.txt') -Destination $stage
+          Copy-Item -LiteralPath (Join-Path $repo 'tools\oxygen-windows-test\Measure-OxygenGram.ps1') -Destination $stage
           Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $stage
           Copy-Item -LiteralPath (Join-Path $repo 'LEGAL') -Destination $stage
           $revision = (git -C $repo rev-parse HEAD).Trim()
           if ($LASTEXITCODE -ne 0) { throw 'Could not identify source revision' }
-          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'bin\Telegram.exe')).Hash
-          @("Source: https://github.com/$env:GITHUB_REPOSITORY/tree/$revision", "Commit: $revision", "Architecture: AMD64", "Configuration: Debug", "SHA256 bin/Telegram.exe: $hash", "Test API credentials; not for distribution.") | Set-Content -Encoding utf8 (Join-Path $stage 'BUILD-INFO.txt')
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'bin\OxygenGram.exe')).Hash
+          @("Source: https://github.com/$env:GITHUB_REPOSITORY/tree/$revision", "Commit: $revision", "Architecture: AMD64", "Configuration: Debug", "SHA256 bin/OxygenGram.exe: $hash", "Test API credentials; not for distribution.") | Set-Content -Encoding utf8 (Join-Path $stage 'BUILD-INFO.txt')
           Write-Host "Packaged Windows x64 executable ($revision, SHA256 $hash)"
 
       - name: Upload OxygenGram Windows x64 test ZIP.
