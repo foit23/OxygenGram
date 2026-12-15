@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "window/section_widget.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "boxes/premium_preview_box.h"
 #include "core/application.h"
@@ -384,6 +385,18 @@ void SectionWidget::PaintBackground(
 		clip = clip.translated(0, -fromy);
 	}
 	const auto fill = QSize(widget->width(), fillHeight);
+	const auto &photo = Oxygen::Runtime::Active().chat;
+	if (!photo.isNull()) {
+		p.save();
+		p.setClipRect(clip, Qt::IntersectClip);
+		p.fillRect(clip, st::windowBg);
+		Oxygen::Runtime::DrawCover(
+			p,
+			QRectF(QPointF(), QSizeF(fill)),
+			photo);
+		p.restore();
+		return;
+	}
 	PaintBackground(p, theme, fill, clip, paused);
 }
 
