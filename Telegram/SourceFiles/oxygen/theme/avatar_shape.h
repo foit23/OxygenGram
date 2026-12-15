@@ -45,6 +45,7 @@ inline QImage ApplyAvatarShape(QImage image, AvatarShape shape) {
   p.fillPath(AvatarPath(QRectF(QPointF(), QSizeF(size)), shape), Qt::white);
  }
  auto result = image.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+ mask.setDevicePixelRatio(result.devicePixelRatio());
  {
   QPainter p(&result);
   p.setCompositionMode(QPainter::CompositionMode_DestinationIn);
