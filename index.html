@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OxygenGram — Telegram для Windows с редактором тем</title>
+  <meta name="description" content="Неофициальный клиент Telegram для Windows. Попробуйте редактор тем OxygenGram прямо в браузере. Настройте фон, палитру и форму сообщений.">
+  <meta name="theme-color" content="#030817">
+  <meta property="og:title" content="OxygenGram — Telegram в вашем стиле">
+  <meta property="og:description" content="Неофициальный клиент Telegram для Windows. Соберите свою тему прямо в браузере.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://foit23.github.io/OxygenGram/assets/aurora.webp">
+  <link rel="icon" href="assets/oxygen.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/inter-7.woff" as="font" type="font/woff" crossorigin>
+  <link rel="preload" href="assets/aurora.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.1.8-.25.8-.56v-2.19c-3.25.71-3.94-1.37-3.94-1.37-.52-1.34-1.3-1.7-1.3-1.7-1.06-.73.08-.71.08-.71 1.18.08 1.8 1.2 1.8 1.2 1.03 1.8 2.73 1.28 3.4.97.1-.76.4-1.27.74-1.56-2.6-.3-5.31-1.29-5.31-5.75 0-1.27.45-2.31 1.2-3.13-.12-.29-.52-1.48.12-3.08 0 0 .99-.32 3.2 1.19a11.11 11.11 0 0 1 5.83 0c2.22-1.51 3.2-1.2 3.2-1.2.65 1.61.24 2.8.12 3.09a4.5 4.5 0 0 1 1.2 3.13c0 4.47-2.72 5.45-5.32 5.74.42.37.79 1.07.79 2.16v3.21c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+    <symbol id="windows" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M1 1h10.3v10.3H1zm11.7 0H23v10.3H12.7zM1 12.7h10.3V23H1zm11.7 0H23V23H12.7z"/>
+    </symbol>
+  </svg>
+  <div class="sky" aria-hidden="true"></div>
+  <header class="nav wide">
+    <a class="brand" href="#top"><img src="assets/oxygen.svg" alt="" width="42" height="42">OxygenGram</a>
+    <nav id="links" aria-label="Навигация">
+      <a href="#studio" data-en="Theme editor">Редактор тем</a>
+      <a href="#features" data-en="Features">Возможности</a>
+      <a href="#team" data-en="Team">Команда</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="actions">
+      <div class="languages">
+        <button id="language" aria-controls="lang-list" aria-expanded="false" aria-label="Язык" data-label="Language"><svg class="icon"><use href="assets/icons.svg#Globe"/></svg><span>RU</span><svg class="icon small"><use href="assets/icons.svg#ChevronDown"/></svg></button>
+        <div id="lang-list" hidden>
+          <button lang="ru" data-language="ru" aria-pressed="true">Русский</button>
+          <button lang="en" data-language="en" aria-pressed="false">English</button>
+        </div>
+      </div>
+      <a class="github" href="https://github.com/foit23/OxygenGram" target="_blank" rel="noopener" aria-label="GitHub">
+        <svg class="icon"><use href="#github"/></svg><span>GitHub</span><svg class="icon small"><use href="assets/icons.svg#ArrowUpRight"/></svg>
+      </a>
+      <button id="menu" class="icon-btn" aria-controls="links" aria-expanded="false" aria-label="Меню" data-label="Menu"><svg class="icon"><use href="assets/icons.svg#Menu"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <h1>OxygenGram</h1>
+      <p data-en="An unofficial Telegram client for Windows with a built-in theme editor.">Неофициальный клиент Telegram для Windows со встроенным редактором тем.</p>
+      <div class="ctas">
+        <button class="btn primary" data-build aria-haspopup="dialog">
+          <svg class="icon"><use href="#windows"/></svg><span class="long" data-en="Windows build">Сборка для Windows</span><span class="short" data-en="For Windows">Для Windows</span>
+        </button>
+        <a class="btn secondary" href="#studio"><svg class="icon"><use href="assets/icons.svg#Palette"/></svg><span class="long" data-en="Try the editor">Попробовать темы</span><span class="short" data-en="Try themes">Выбрать тему</span></a>
+      </div>
+    </section>
+    <section id="studio" aria-label="Интерактивный редактор тем" data-label="Interactive theme editor">
+      <div class="app">
+        <aside class="contacts">
+          <div class="contact-top">
+            <button type="button" class="icon-btn" id="filter" aria-label="Только непрочитанные" data-label="Unread chats only" aria-pressed="false"><svg class="icon"><use href="assets/icons.svg#ListFilter"/></svg></button>
+            <label class="search"><svg class="icon"><use href="assets/icons.svg#Search"/></svg>
+              <input type="search" id="search" placeholder="Поиск" aria-label="Поиск по чатам" data-label="Search chats" autocomplete="off">
+            </label>
+            <button class="icon-btn" id="close-contacts" aria-label="Назад" data-label="Back"><svg class="icon"><use href="assets/icons.svg#X"/></svg></button>
+          </div>
+          <div id="people"></div>
+          <p id="no-results" data-en="No chats found" hidden>Чаты не найдены</p>
+        </aside>
+        <div class="dialogue">
+          <div class="chat-top">
+            <button id="open-contacts" class="icon-btn" aria-label="Список чатов" data-label="Chats"><svg class="icon"><use href="assets/icons.svg#Menu"/></svg></button>
+            <img id="avatar" class="avatar" alt="" width="41" height="41" src="assets/person-0.webp">
+            <div class="contact-title">
+              <strong id="contact-name"></strong>
+              <span id="presence"></span>
+            </div>
+            <button class="icon-btn" id="zoom" aria-label="Развернуть макет" data-label="Expand preview"><svg class="icon"><use href="assets/icons.svg#Maximize2"/></svg></button>
+            <button class="icon-btn" id="edit" aria-expanded="true" aria-controls="settings" aria-label="Настроить оформление" data-label="Edit appearance"><svg class="icon"><use href="assets/icons.svg#SlidersHorizontal"/></svg></button>
+          </div>
+          <div class="wall">
+            <div id="conversation" role="log" tabindex="0" aria-label="Пример переписки" data-label="Sample conversation"></div>
+            <form id="composer" autocomplete="off">
+              <input id="message" maxlength="400" type="text" placeholder="Сообщение…" aria-label="Сообщение в макете" data-label="Demo message">
+              <button type="button" class="icon-btn" id="emoji" aria-label="Эмодзи" data-label="Emoji" aria-expanded="false" aria-controls="emojis"><svg class="icon"><use href="assets/icons.svg#Smile"/></svg></button>
+              <div id="emojis" hidden></div>
+              <button type="submit" class="icon-btn send" aria-label="Добавить в макет" data-label="Add to preview"><svg class="icon"><use href="assets/icons.svg#Send"/></svg></button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <form class="settings" id="settings">
+        <div class="settings-title">
+          <h2 data-en="Appearance">Оформление</h2>
+          <button type="reset" class="icon-btn" aria-label="Сбросить настройки" data-label="Reset appearance"><svg class="icon"><use href="assets/icons.svg#RotateCcw"/></svg></button>
+        </div>
+        <fieldset>
+          <legend data-en="Chat background">Фон чата</legend>
+          <div class="choices backgrounds">
+            <label><input type="radio" name="wall" value="aurora" checked aria-label="Сияние" data-label="Aurora"><img src="assets/aurora.webp" alt=""></label>
+            <label><input type="radio" name="wall" value="peaks" aria-label="Горы" data-label="Mountains"><img src="assets/peaks.webp" alt=""></label>
+            <label><input type="radio" name="wall" value="coast" aria-label="Закат" data-label="Sunset"><img src="assets/coast.webp" alt=""></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-en="Accent color">Цвет акцента</legend>
+          <div class="choices colors" id="swatches"></div>
+        </fieldset>
+        <div class="radius">
+          <label for="radius" data-en="Bubble radius">Скругление</label>
+          <output for="radius" id="value">16 px</output>
+          <input type="range" min="0" max="26" step="1" value="16" name="radius" id="radius">
+        </div>
+        <fieldset>
+          <legend data-en="Avatar shape">Форма аватара</legend>
+          <div class="choices shapes">
+            <label><input type="radio" name="shape" value="round" checked aria-label="Круг" data-label="Circle"><i></i></label>
+            <label><input type="radio" name="shape" value="soft" aria-label="Скруглённый квадрат" data-label="Rounded square"><i></i></label>
+            <label><input type="radio" name="shape" value="square" aria-label="Квадрат" data-label="Square"><i></i></label>
+            <label><input type="radio" name="shape" value="hex" aria-label="Шестиугольник" data-label="Hexagon"><svg class="icon"><use href="assets/icons.svg#Hexagon"/></svg></label>
+          </div>
+        </fieldset>
+      </form>
+      <p class="note"><svg class="icon"><use href="assets/icons.svg#Info"/></svg><span data-en="Interactive mockup. Messages stay on this page.">Интерактивный макет. Сообщения остаются на этой странице.</span></p>
+    </section>
+    <section class="section wide" id="features">
+      <h2 data-en="Your chat, your style">Чат в вашем стиле</h2>
+      <div class="tiles">
+        <article>
+          <div class="art sample"><span></span><span></span><span></span></div>
+          <h3 data-en="Styles and colors">Стили и палитра</h3>
+          <p data-en="Start with a preset like Liquid Glass or Windows 7. Adjust message colors, borders and shadows in the preview.">Выберите стиль от Windows 7 до Liquid Glass. В редакторе клиента можно менять цвет сообщений, рамки и тени.</p>
+        </article>
+        <article>
+          <div class="art scenery"><img src="assets/coast.webp" alt=""><img src="assets/peaks.webp" alt=""><img src="assets/aurora.webp" alt=""></div>
+          <h3 data-en="Personal backgrounds">Свои фотографии</h3>
+          <p data-en="Choose your own photos for the chat and sidebar. Adjust blur so your conversations are easy to read.">Добавьте разные фотографии в чат и список диалогов. Настройте размытие, чтобы текст легко читался.</p>
+        </article>
+        <article>
+          <div class="art folder"><div><svg class="icon"><use href="assets/icons.svg#Heart"/></svg></div></div>
+          <h3 data-en="Theme library">Библиотека тем</h3>
+          <p data-en="Save favorite looks in your local library. Export a theme as an .oxygen-theme file to share it with a friend.">Сохраняйте любимые сочетания в локальной библиотеке. Чтобы поделиться темой с другом, экспортируйте файл .oxygen-theme.</p>
+        </article>
+      </div>
+      <a class="more" target="_blank" rel="noopener" href="https://github.com/foit23/OxygenGram/blob/feature/oxygen-studio-next/docs/oxygen-studio-next.md"><span data-en="Read the development notes">Подробнее о разработке</span><svg class="icon"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+    </section>
+    <section class="section wide" id="team">
+      <div class="about">
+        <h2 data-en="The team">Команда проекта</h2>
+        <p data-en="OxygenGram is an independent open-source project based on Telegram Desktop. We’re building a theme editor for Windows x64 so everyone can personalize their messenger.">OxygenGram — независимый проект с открытым кодом на базе Telegram Desktop. Мы создаём редактор тем для Windows x64, чтобы каждый мог оформить мессенджер под себя.</p>
+        <a class="more" href="https://github.com/foit23/OxygenGram/tree/feature/oxygen-studio-next" target="_blank" rel="noopener"><svg class="icon"><use href="#github"/></svg><span data-en="Explore the source">Исходный код</span><svg class="icon"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+      </div>
+      <div class="devs">
+        <div class="person"><span class="symbol" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#Sparkles"/></svg></span><div><h3>Chat gpt 6</h3><span data-en="AI developer">ИИ-разработчик</span></div></div>
+        <a class="person" href="https://github.com/foit23" target="_blank" rel="noopener"><span class="symbol" aria-hidden="true"><svg class="icon"><use href="assets/icons.svg#CodeXml"/></svg></span><div><h3>Foit_23</h3><span data-en="Developer">Разработчик</span></div><svg class="icon"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+      </div>
+    </section>
+    <section class="section wide" id="faq">
+      <h2 data-en="Questions">Вопросы и ответы</h2>
+      <div class="questions">
+        <details>
+          <summary data-en="Where can I download OxygenGram?">Где скачать OxygenGram?</summary>
+          <p data-en="Visit GitHub Releases. If it’s empty, the first public version is still in development. Use the Windows button at the top to check the test build.">Загляните в раздел Releases на GitHub. Если он пуст, публичная версия ещё не вышла. Ход тестовой сборки можно проверить кнопкой Windows вверху страницы.</p>
+          <a class="more" href="https://github.com/foit23/OxygenGram/releases" target="_blank" rel="noopener">GitHub Releases <svg class="icon"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+        </details>
+        <details>
+          <summary data-en="Is this an official Telegram app?">Это официальный клиент Telegram?</summary>
+          <p data-en="No. OxygenGram is a community project based on Telegram Desktop. It is developed independently of Telegram.">Нет. Мы используем открытый код Telegram Desktop и развиваем собственную версию клиента независимо от команды Telegram.</p>
+        </details>
+        <details>
+          <summary data-en="Can I use the web preview as a messenger?">Можно ли переписываться на сайте?</summary>
+          <p data-en="The editor uses sample chats. You can try colors and type a message without connecting to Telegram. Reloading the page clears your messages and restores the default theme.">Редактор показывает пример переписки. Здесь можно менять оформление и вводить сообщения без подключения к Telegram. После перезагрузки страницы сообщения исчезнут, а настройки вернутся к исходным.</p>
+        </details>
+        <details>
+          <summary data-en="How do I suggest a feature?">Как предложить новую функцию?</summary>
+          <p data-en="Open an issue on GitHub and explain what you would like to change. Avoid posting private messages or account details.">Создайте задачу на GitHub и опишите свою идею. Если добавляете скриншот, скройте личные данные и переписку.</p>
+          <a class="more" href="https://github.com/foit23/OxygenGram/issues" target="_blank" rel="noopener">GitHub Issues <svg class="icon"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wide">
+    <a href="#top" class="brand"><img src="assets/oxygen.svg" width="36" height="36" alt="">OxygenGram</a>
+    <a class="footer-link" href="https://github.com/foit23/OxygenGram/blob/dev/LICENSE" target="_blank" rel="noopener">GPL-3.0</a>
+    <a class="footer-link" href="https://github.com/foit23/OxygenGram/releases" target="_blank" rel="noopener" data-en="Releases">Релизы</a>
+    <a class="footer-link" href="https://github.com/foit23/OxygenGram" target="_blank" rel="noopener">GitHub</a>
+    <a class="icon-btn top-link" href="#top" aria-label="Наверх" data-label="Back to top"><svg class="icon"><use href="assets/icons.svg#ArrowUp"/></svg></a>
+  </footer>
+  <dialog id="build" aria-labelledby="build-title">
+    <button class="icon-btn close" aria-label="Закрыть" data-label="Close"><svg class="icon"><use href="assets/icons.svg#X"/></svg></button>
+    <img src="assets/oxygen.svg" width="58" height="58" alt="">
+    <h2 id="build-title">OxygenGram</h2>
+    <p class="platform">Windows x64</p>
+    <p id="build-status" aria-live="polite" data-en="The first test build is in development. Check GitHub for available versions.">Готовим первую тестовую сборку. Доступные версии можно проверить на GitHub.</p>
+    <a class="btn primary" id="releases" href="https://github.com/foit23/OxygenGram/releases" target="_blank" rel="noopener"><svg class="icon"><use href="#github"/></svg><span data-en="Open releases">Открыть релизы</span><svg class="icon"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+    <a class="more" id="runs" href="https://github.com/foit23/OxygenGram/actions/workflows/win.yml" target="_blank" rel="noopener"><span data-en="View build status">Статус сборки</span><svg class="icon"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+  </dialog>
+</body>
+</html>
