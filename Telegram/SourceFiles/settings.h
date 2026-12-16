@@ -10,6 +10,9 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "base/integration.h"
 #include "ui/style/style_core.h"
 
+#include <QtCore/QDir>
+#include <QtCore/QFile>
+
 #define DeclareReadSetting(Type, Name) extern Type g##Name; \
 inline const Type &c##Name() { \
 	return g##Name; \
