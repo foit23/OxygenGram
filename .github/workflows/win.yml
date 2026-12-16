@@ -149,14 +149,14 @@ jobs:
 
       - name: ThirdParty cache.
         id: cache-third-party
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.TBUILD }}\ThirdParty
           key: oxygen-v1-${{ runner.OS }}-${{ runner.arch }}-third-party-${{ env.CACHE_KEY }}
 
       - name: Libraries cache.
         id: cache-libs
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: ${{ env.LibrariesPath }}
           key: oxygen-v1-${{ runner.OS }}-${{ matrix.arch }}-libs-${{ env.CACHE_KEY }}
@@ -214,6 +214,30 @@ jobs:
         shell: bash
         run: bash "$TBUILD/$REPO_NAME/Telegram/build/libraries_prune.sh" "$LibrariesPath" tdesktop_rust/out -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/nv-codec-headers/*' -o -path '*/src/wallet_engine/*'
 
+      # Keep the prepared dependencies even when a later compilation fails.
+      - name: Save prepared third-party tools
+        if: steps.cache-third-party.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.TBUILD }}\ThirdParty
+          key: ${{ steps.cache-third-party.outputs.cache-primary-key }}
+
+      - name: Save prepared libraries
+        if: steps.cache-libs.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.LibrariesPath }}
+          key: ${{ steps.cache-libs.outputs.cache-primary-key }}
+
+      - name: Limit concurrent MSVC compilers on the hosted runner
+        if: github.repository == 'foit23/OxygenGram'
+        shell: bash
+        run: |
+          # MSBuild project concurrency and cl.exe /MP multiply each other.
+          options="$TBUILD/$REPO_NAME/cmake/options_win.cmake"
+          sed -i -E 's|^([[:space:]]*)/MP([[:space:]])|\1/MP2\2|' "$options"
+          grep -E '^[[:space:]]*/MP2[[:space:]]' "$options"
+
       - name: Telegram Desktop build.
         if: env.ONLY_CACHE == 'false'
         run: |
@@ -235,7 +259,7 @@ jobs:
             cmake --build ..\out --config Debug --parallel 2
             exit /b
           )
-          cmake --build ..\out --config Debug --parallel 2 -- /fl "/flp:errorsonly;logfile=%RUNNER_TEMP%\oxygen-errors.log;encoding=UTF-8"
+          cmake --build ..\out --config Debug --parallel 1 -- /clp:ErrorsOnly /fl "/flp:errorsonly;logfile=%RUNNER_TEMP%\oxygen-errors.log;encoding=UTF-8"
 
       - name: Report Windows compiler and linker errors
         if: failure() && github.repository == 'foit23/OxygenGram'
