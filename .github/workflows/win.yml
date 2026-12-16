@@ -10,7 +10,7 @@ permissions:
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, build/oxygen-windows-x64]
     paths-ignore:
       - 'docs/**'
       - '**.md'
@@ -231,7 +231,22 @@ jobs:
           %TDESKTOP_BUILD_DEFINE%
 
           if errorlevel 1 exit /b 1
-          cmake --build ..\out --config Debug --parallel 2
+          if /i not "%GITHUB_REPOSITORY%"=="foit23/OxygenGram" (
+            cmake --build ..\out --config Debug --parallel 2
+            exit /b
+          )
+          cmake --build ..\out --config Debug --parallel 2 -- /fl "/flp:errorsonly;logfile=%RUNNER_TEMP%\oxygen-errors.log;encoding=UTF-8"
+
+      - name: Report Windows compiler and linker errors
+        if: failure() && github.repository == 'foit23/OxygenGram'
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'oxygen-errors.log'
+          if (Test-Path $log) {
+            Get-Content $log | Select-Object -Unique -First 10 | ForEach-Object {
+              Write-Host "::error::$($_.Replace('%','%25'))"
+            }
+          }
 
       - name: Move artifact.
         if: github.repository != 'foit23/OxygenGram' && ((env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly'))
@@ -284,6 +299,27 @@ jobs:
           $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $stage 'bin\OxygenGram.exe')).Hash
           @("Source: https://github.com/$env:GITHUB_REPOSITORY/tree/$revision", "Commit: $revision", "Architecture: AMD64", "Configuration: Debug", "SHA256 bin/OxygenGram.exe: $hash", "Test API credentials; not for distribution.") | Set-Content -Encoding utf8 (Join-Path $stage 'BUILD-INFO.txt')
           Write-Host "Packaged Windows x64 executable ($revision, SHA256 $hash)"
+
+      - name: Check packaged OxygenGram startup
+        if: github.repository == 'foit23/OxygenGram' && env.ONLY_CACHE == 'false'
+        shell: pwsh
+        run: |
+          $profileDir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'oxygen-smoke')
+          $exe = Join-Path $env:GITHUB_WORKSPACE 'oxygen-test-artifact\bin\OxygenGram.exe'
+          $client = Start-Process -FilePath $exe -ArgumentList "-workdir `"$profileDir`" -noupdate" -PassThru
+          try {
+            for ($i = 0; $i -lt 60; ++$i) {
+              if ($client.WaitForExit(1000)) { throw "Early exit: $($client.ExitCode)" }
+              $client.Refresh()
+              if ($client.MainWindowHandle -ne 0 -and $client.Responding -and $i -ge 9) {
+                Write-Host 'OxygenGram opened a responsive window.'
+                return
+              }
+            }
+            throw 'No responsive window within 60 seconds'
+          } finally {
+            if (!$client.HasExited) { $client.Kill() }
+          }
 
       - name: Upload OxygenGram Windows x64 test ZIP.
         if: github.repository == 'foit23/OxygenGram' && env.ONLY_CACHE == 'false'
