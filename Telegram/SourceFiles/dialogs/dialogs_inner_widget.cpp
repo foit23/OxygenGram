@@ -2098,10 +2098,8 @@ void InnerWidget::paintPeerSearchResult(
 	QRect fullRect(0, 0, context.width, st::dialogsRowHeight);
 	p.fillRect(
 		fullRect,
-		(context.active
-			? st::dialogsBgActive
-			: context.selected
-			? st::dialogsBgOver
+		((context.active || context.selected)
+			? Oxygen::Runtime::RowBrush(context.active)
 			: currentBg()));
 	if (!context.active) {
 		result->row.paintRipple(p, 0, 0, context.width);

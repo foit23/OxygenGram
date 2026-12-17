@@ -4,6 +4,7 @@
 #include "oxygen/theme/theme_bundle.h"
 #include "oxygen/theme/material_engine.h"
 #include "settings.h"
+#include "styles/palette.h"
 
 #include <QtCore/QDir>
 #include <QtCore/QThread>
@@ -93,9 +94,9 @@ inline void DrawCover(QPainter &p, const QRectF &target, const QImage &image) {
 	Material::DrawCover(p, target, image);
 }
 
-enum class SurfaceRole { Sidebar, SidebarChrome, ChatHeader, Composer, ReplyPanel, MainMenu };
+enum class SurfaceRole { Sidebar, SidebarChrome, ChatHeader, Composer, ReplyPanel, MainMenu, Pinned, Count };
 inline auto &SurfaceCaches() {
-	static std::array<Material::SurfaceCache, 6> caches;
+	static std::array<Material::SurfaceCache, static_cast<size_t>(SurfaceRole::Count)> caches;
 	return caches;
 }
 
@@ -114,28 +115,22 @@ inline QBrush SurfaceBrush(const QBrush &base, QSize logical, qreal dpr,
 	const auto &bundle = Active();
 	const auto sidebar = role == SurfaceRole::Sidebar
 		|| role == SurfaceRole::SidebarChrome;
+	const auto &config = bundle.config;
+	const auto requested = sidebar ? config.sidebarColor : config.headerColor;
 	static const QImage noPhoto;
 	const auto &photo = sidebar ? bundle.sidebar
-		: role == SurfaceRole::MainMenu ? noPhoto : bundle.chat;
-	// Default chrome must keep the original Telegram palette; only the
-	// independently configured sidebar wallpaper overrides it.
-	const auto custom = sidebar ? bundle.config.sidebarColor : bundle.config.headerColor;
-	auto safeBase = base;
-	if (custom.isValid() && base.style() == Qt::SolidPattern) {
-		for (const auto amount : { .25, .15, .05 }) {
-			const auto candidate = Material::Mix(base.color(), custom, amount);
-			if (std::abs(Material::Luminance(candidate) - Material::Luminance(base.color())) <= .07) {
-				safeBase = QBrush(candidate);
-				break;
-			}
-		}
-	}
-	if (!Material::HasStyle(bundle.config) && role != SurfaceRole::Sidebar) {
-		SurfaceCaches()[static_cast<int>(role)].clear();
-		return safeBase;
-	}
-	return SurfaceCaches()[static_cast<int>(role)].brush(
-		bundle.config, Revision(), safeBase, photo, logical, dpr);
+		: (role == SurfaceRole::MainMenu || requested.isValid()
+			|| !Material::HasStyle(config)) ? noPhoto : bundle.chat;
+	return Material::PanelBrush(SurfaceCaches()[static_cast<int>(role)],
+		config, Revision(), base, st::windowFg->c, requested, photo, logical, dpr);
+}
+
+inline QBrush RowBrush(bool active) {
+	const auto &config = Active().config;
+	return QBrush(Material::RowColor(
+		(active ? st::dialogsBgActive : st::dialogsBgOver)->c,
+		(active ? st::dialogsNameFgActive : st::dialogsNameFgOver)->c,
+		config.sidebarColor, active));
 }
 
 inline QBrush SidebarBrush(const QBrush &base, int width, qreal dpr) {

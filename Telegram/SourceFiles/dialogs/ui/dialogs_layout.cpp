@@ -478,10 +478,8 @@ void PaintRow(
 	const auto thread = entry->asThread();
 	const auto sublist = entry->asSublist();
 
-	auto bg = context.active
-		? st::dialogsBgActive
-		: context.selected
-		? st::dialogsBgOver
+	auto bg = (context.active || context.selected)
+		? Oxygen::Runtime::RowBrush(context.active)
 		: context.currentBg;
 	auto swipeTranslation = 0.;
 	auto swipeMirrored = false;
@@ -1471,7 +1469,7 @@ void PaintCollapsedRow(
 		const PaintContext &context) {
 	p.fillRect(
 		QRect{ 0, 0, context.width, st::dialogsImportantBarHeight },
-		context.selected ? st::dialogsBgOver : context.currentBg);
+		context.selected ? Oxygen::Runtime::RowBrush(false) : context.currentBg);
 
 	row.paintRipple(p, 0, 0, context.width);
 

@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/chat/sponsored_message_bar.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "core/application.h"
 #include "core/click_handler_types.h"
@@ -275,7 +276,9 @@ void FillSponsoredMessageBar(
 
 	const auto draw = [=](QPainter &p) {
 		const auto r = widget->rect();
-		p.fillRect(r, st::historyPinnedBg);
+		p.fillRect(r, Oxygen::Runtime::SurfaceBrush(
+			QBrush(st::historyPinnedBg->c), r.size(), widget->devicePixelRatioF(),
+			Oxygen::Runtime::SurfaceRole::Pinned));
 		widget->paintRipple(p, 0, 0);
 		const auto leftPadding = st::msgReplyBarSkip + st::msgReplyBarSkip;
 		const auto rightPadding = st::msgReplyBarSkip;

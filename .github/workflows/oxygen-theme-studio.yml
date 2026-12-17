@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - dev
+      - build/oxygen-windows-x64
     paths:
       - 'Telegram/SourceFiles/oxygen/theme/**'
       - 'tools/oxygen-theme-studio/**'

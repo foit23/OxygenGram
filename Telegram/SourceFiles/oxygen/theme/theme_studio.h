@@ -29,7 +29,7 @@ namespace Oxygen {
 class ThemeStudio final : public QDialog {
 public:
  using ApplyCallback=std::function<bool(const ThemeBundle &)>;
- explicit ThemeStudio(QWidget *parent=nullptr,ThemeBundle initial={},ApplyCallback apply={},QString libraryPath={})
+ explicit ThemeStudio(QWidget *parent=nullptr,ThemeBundle initial={},ApplyCallback apply={},QString libraryPath={},const PreviewPalette &colorsSnapshot={})
  :QDialog(parent),_bundle(std::move(initial)),_apply(std::move(apply)),
  _library(libraryPath.isEmpty()?QDir(QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation)).filePath(QStringLiteral("oxygen-themes")):libraryPath) {
   setWindowTitle(L("Oxygen Theme Studio","Студия тем Oxygen"));
@@ -41,7 +41,7 @@ public:
   outer->addWidget(heading);
   auto sub=new QLabel(L("Make your messenger yours. Changes stay local.","Сделай мессенджер своим. Изменения хранятся локально."),this);sub->setWordWrap(true);outer->addWidget(sub);
   auto body=new QHBoxLayout;body->setSpacing(18);outer->addLayout(body,1);
-  auto tabs=new QTabWidget(this);tabs->setMinimumWidth(310);body->addWidget(tabs,0);
+  auto tabs=new QTabWidget(this);tabs->setMinimumWidth(340);tabs->setUsesScrollButtons(false);body->addWidget(tabs,0);
   auto page=[&](const QString &title) {
    auto scroll=new QScrollArea(tabs);scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
    auto widget=new QWidget(scroll);auto layout=new QVBoxLayout(widget);layout->setSpacing(9);
@@ -74,8 +74,8 @@ public:
   auto colors=page(L("Colors","Цвета"));
   colorRow(colors,L("Incoming bubble","Входящие"),&ThemeConfig::incoming);
   colorRow(colors,L("Outgoing bubble","Исходящие"),&ThemeConfig::outgoing);
-  colorRow(colors,L("Sidebar tint","Оттенок списка"),&ThemeConfig::sidebarColor);
-  colorRow(colors,L("Header tint","Оттенок панели"),&ThemeConfig::headerColor);
+  colorRow(colors,L("Sidebar color","Цвет списка"),&ThemeConfig::sidebarColor);
+  colorRow(colors,L("Panel color","Цвет панелей"),&ThemeConfig::headerColor);
   colors->addStretch();
   auto photos=page(L("Photos","Фото"));
   button(photos,L("Choose chat photo","Фото чата"),[this]{choosePhoto(_bundle.chat);});
@@ -103,7 +103,7 @@ public:
   connect(_list,&QListWidget::itemDoubleClicked,this,[this](QListWidgetItem*){loadSelected();});
   auto right=new QVBoxLayout;body->addLayout(right,1);
   auto label=new QLabel(L("LIVE PREVIEW  •  sample chat","ПРЕДПРОСМОТР  •  пример чата"),this);right->addWidget(label);
-  _preview=new ThemePreview(this);right->addWidget(_preview,1);
+  _preview=new ThemePreview(this,colorsSnapshot);right->addWidget(_preview,1);
   auto disclaimer=new QLabel(L("Native chat materials and colors may be adjusted for contrast. Preview is illustrative.","Материалы и цвета реального чата могут корректироваться для контрастности. Предпросмотр демонстрационный."),this);
   disclaimer->setWordWrap(true);right->addWidget(disclaimer);
   auto footer=new QHBoxLayout;outer->addLayout(footer);
@@ -117,8 +117,16 @@ public:
    connect(applyButton,&QPushButton::clicked,this,[this]{if(!_apply(_bundle)){error();return;}accept();});
   }
   connect(_style,&QComboBox::currentIndexChanged,this,[this](int i){
-   if(i<0)return;const auto shape=_bundle.config.avatar;
-   _bundle.config=ThemeConfig::preset(VisualStyle(i));_bundle.config.avatar=shape;refresh();
+   if(i<0)return;
+   auto &c=_bundle.config;
+   const auto old=ThemeConfig::preset(c.style);
+   const auto next=ThemeConfig::preset(VisualStyle(i));
+   if(c.accent==old.accent)c.accent=next.accent;
+   if(c.bubbleRadius==old.bubbleRadius)c.bubbleRadius=next.bubbleRadius;
+   if(c.opacity==old.opacity)c.opacity=next.opacity;
+   if(c.blur==old.blur)c.blur=next.blur;
+   c.style=next.style;
+   refresh();
   });
   connect(_avatar,&QComboBox::currentIndexChanged,this,[this](int i){if(i>=0){_bundle.config.avatar=AvatarShape(i);refresh();}});
   connect(_family,&QComboBox::currentIndexChanged,this,[this](int i){if(i>=0){_bundle.config.fontFamily=i;refresh();}});
@@ -139,6 +147,7 @@ private:
  void colorRow(QVBoxLayout *layout,const QString &label,ColorField field){
   auto row=new QHBoxLayout;layout->addLayout(row);
   auto pick=new QPushButton(label,this);auto clear=new QPushButton(L("Auto","Авто"),this);
+  _colorButtons.push_back({pick,field});
   row->addWidget(pick,1);row->addWidget(clear);
   connect(pick,&QPushButton::clicked,this,[this,field]{pickColor(_bundle.config.*field);});
   connect(clear,&QPushButton::clicked,this,[this,field]{_bundle.config.*field=QColor();refresh();});
@@ -184,6 +193,12 @@ private:
   const QSignalBlocker style(_style),avatar(_avatar),family(_family);
   _style->setCurrentIndex(int(_bundle.config.style));_avatar->setCurrentIndex(int(_bundle.config.avatar));_family->setCurrentIndex(_bundle.config.fontFamily);
   for(const auto &entry:_sliders){const QSignalBlocker block(entry.slider);const auto value=_bundle.config.*entry.field;entry.slider->setValue(value);entry.value->setText(QString::number(value));}
+  for(const auto &[button,field]:_colorButtons){
+   const auto color=_bundle.config.*field;
+   QPixmap swatch(18,18);swatch.fill(color.isValid()?color:Qt::transparent);
+   button->setIcon(QIcon(swatch));
+   button->setToolTip(color.isValid()?color.name():L("Auto","Авто"));
+  }
   _preview->setBundle(_bundle);
  }
  struct SliderEntry{QSlider *slider;QLabel *value;IntField field;};
@@ -192,5 +207,6 @@ private:
  QComboBox *_style=nullptr,*_avatar=nullptr,*_family=nullptr;
  QSlider *_radius=nullptr,*_opacity=nullptr,*_blur=nullptr,*_shadow=nullptr,*_border=nullptr,*_font=nullptr,*_spacing=nullptr,*_avatarSize=nullptr;
  QVector<SliderEntry> _sliders;
+ QVector<std::pair<QPushButton*,ColorField>> _colorButtons;
 };
 }

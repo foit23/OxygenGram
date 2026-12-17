@@ -6,6 +6,7 @@ For license and copyright information please follow this link:
 https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 */
 #include "ui/chat/more_chats_bar.h"
+#include "oxygen/theme/theme_runtime.h"
 
 #include "lang/lang_keys.h"
 #include "ui/text/text_options.h"
@@ -31,7 +32,9 @@ MoreChatsBar::MoreChatsBar(
 
 	_wrap.entity()->paintRequest(
 	) | rpl::on_next([=](QRect clip) {
-		QPainter(_wrap.entity()).fillRect(clip, st::historyPinnedBg);
+		QPainter(_wrap.entity()).fillRect(clip, Oxygen::Runtime::SurfaceBrush(
+			QBrush(st::historyPinnedBg->c), _wrap.entity()->size(),
+			_wrap.entity()->devicePixelRatioF(), Oxygen::Runtime::SurfaceRole::Pinned));
 	}, lifetime());
 	_wrap.setAttribute(Qt::WA_OpaquePaintEvent);
 

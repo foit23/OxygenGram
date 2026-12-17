@@ -53,6 +53,34 @@ inline qreal Contrast(QColor a, QColor b) {
 	return (std::max(x, y) + .05) / (std::min(x, y) + .05);
 }
 
+// A manual panel colour has priority over the preset gradient. Keep the
+// native text legible, using the smallest necessary blend towards the base.
+inline QColor PanelColor(QColor base, QColor requested, QColor foreground) {
+	if (!requested.isValid()) return base;
+	if (Contrast(requested, foreground) >= 4.5) return requested;
+	if (Contrast(base, foreground) < 4.5) return base;
+	auto low = 0., high = 1.;
+	for (auto i = 0; i != 8; ++i) {
+		const auto amount = (low + high) / 2.;
+		if (Contrast(Mix(base, requested, amount), foreground) >= 4.5) {
+			low = amount;
+		} else {
+			high = amount;
+		}
+	}
+	return Mix(base, requested, low);
+}
+
+inline QColor RowColor(QColor native, QColor foreground, QColor requested, bool active) {
+	if (!requested.isValid()) return native;
+	// Keep the active and hover states distinct from the ordinary row.
+	return PanelColor(native, Mix(native, requested, active ? .55 : .85), foreground);
+}
+
+inline bool OverridePattern(const ThemeConfig &c, bool selected) {
+	return !selected && c.outgoing.isValid();
+}
+
 // Accent a control only when its existing foreground/background pair remains
 // distinguishable. This deliberately does not replace Telegram's palette.
 inline QColor AccentAgainst(QColor original, QColor accent, QColor adjacent) {
@@ -74,7 +102,8 @@ inline QColor BubbleColor(const ThemeConfig &c, QColor base, QColor fg,
 	if (selected || !HasBubbleOverride(c)) return base;
 	const auto custom = outgoing ? c.outgoing : c.incoming;
 	if (!HasAccent(c) && c.opacity == 100 && !custom.isValid()) return base;
-	if (Contrast(base, fg) < 4.5) return base;
+	if (custom.isValid() && c.opacity == 100) return PanelColor(base, custom, fg);
+	if (Contrast(base, fg) < 4.5 && !custom.isValid()) return base;
 	const auto tint = custom.isValid() ? 1. : HasAccent(c) ? (outgoing ? .32 : (HasStyle(c) ? .06 : 0.)) : 0.;
 	const auto requested = (c.opacity != 100 || HasStyle(c))
 		? std::max(70, c.opacity) : 100;
@@ -283,5 +312,18 @@ private:
 	QColor _tint;
 	QBrush _brush;
 };
+
+inline QBrush PanelBrush(SurfaceCache &cache, const ThemeConfig &config,
+		quint64 revision, QBrush base, QColor foreground, QColor requested,
+		const QImage &photo, QSize logical, qreal dpr) {
+	if (requested.isValid()) {
+		base = QBrush(PanelColor(base.color(), requested, foreground));
+		if (photo.isNull()) {
+			cache.clear();
+			return base;
+		}
+	}
+	return cache.brush(config, revision, base, photo, logical, dpr);
+}
 
 } // namespace Oxygen::Material

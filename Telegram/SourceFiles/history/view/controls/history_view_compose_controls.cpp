@@ -6084,7 +6084,12 @@ void ComposeControls::paintBackground(QPainter &p, QRect full, QRect clip) {
 		}
 		p.drawRoundedRect(full, _st.radius, _st.radius);
 	} else {
-		p.fillRect(clip, _st.bg);
+		p.save();
+		p.setBrushOrigin(full.topLeft());
+		p.fillRect(clip, Oxygen::Runtime::SurfaceBrush(
+			QBrush(_st.bg->c), full.size(), p.device()->devicePixelRatioF(),
+			Oxygen::Runtime::SurfaceRole::Composer));
+		p.restore();
 	}
 }
 

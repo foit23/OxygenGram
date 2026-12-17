@@ -73,6 +73,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "window/window_adaptive.h"
 #include "window/window_controller.h"
 #include "window/window_session_controller.h"
+#include "window/section_widget.h"
 
 #include "styles/style_chat_helpers.h" // stickersRemove
 #include "styles/style_dialogs.h"
@@ -2164,12 +2165,39 @@ void SetupThemeSettings(
 		st::settingsButton,
 		{ &st::menuIconPalette }
 	)->addClickHandler([=] {
+		const auto chatStyle = controller->chatStyle();
+		const auto &inStyle = chatStyle->messageStyle(false, false);
+		const auto &outStyle = chatStyle->messageStyle(true, false);
+		auto colors = Oxygen::PreviewPalette();
+		colors.background = st::windowBg->c;
+		colors.sidebar = st::dialogsBg->c;
+		colors.header = st::topBarBg->c;
+		colors.composer = st::historyComposeAreaBg->c;
+		colors.text = st::windowFg->c;
+		colors.name = st::dialogsNameFg->c;
+		colors.active = st::dialogsBgActive->c;
+		colors.activeName = st::dialogsNameFgActive->c;
+		colors.incoming = inStyle.msgBg->c;
+		colors.outgoing = outStyle.msgBg->c;
+		colors.incomingText = inStyle.historyTextFg->c;
+		colors.outgoingText = outStyle.historyTextFg->c;
+		colors.incomingShadow = inStyle.msgShadow->c;
+		colors.outgoingShadow = outStyle.msgShadow->c;
+		// Paint the wallpaper alone. No messages or user photos are captured.
+		colors.wallpaper = QImage(640, 640, QImage::Format_ARGB32_Premultiplied);
+		colors.wallpaper.fill(colors.background);
+		{
+			auto painter = QPainter(&colors.wallpaper);
+			Window::SectionWidget::PaintBackground(
+				painter, controller->currentChatTheme(), colors.wallpaper.size(),
+				colors.wallpaper.rect(), true);
+		}
 		const auto studio = new Oxygen::ThemeStudio(
 			container->window(),
 			Oxygen::Runtime::Active(),
 			[](const Oxygen::ThemeBundle &bundle) {
 				return Oxygen::Runtime::Apply(bundle);
-			}, QDir(cWorkingDir()).filePath(QStringLiteral("tdata/oxygen-themes")));
+			}, QDir(cWorkingDir()).filePath(QStringLiteral("tdata/oxygen-themes")), colors);
 		studio->setAttribute(Qt::WA_DeleteOnClose);
 		studio->setWindowModality(Qt::WindowModal);
 		studio->open();

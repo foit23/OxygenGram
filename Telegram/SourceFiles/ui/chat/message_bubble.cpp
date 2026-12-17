@@ -26,7 +26,8 @@ using Corner = BubbleCornerRounding;
 		&& args.outbg
 		&& args.pattern
 		&& !args.patternViewport.isEmpty()
-		&& !args.pattern->pixmap.size().isEmpty();
+		&& !args.pattern->pixmap.size().isEmpty()
+		&& !Oxygen::Material::OverridePattern(Oxygen::Runtime::Active().config, args.selected);
 }
 
 [[nodiscard]] float64 PatternBubbleOpacity(
@@ -267,14 +268,13 @@ void PaintPatternBubble(QPainter &p, const SimpleBubble &args) {
 void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 	const auto &st = args.st->messageStyle(args.outbg, args.selected);
 	const auto &config = Oxygen::Runtime::Active().config;
-	const auto hasPattern = args.outbg && args.pattern
-		&& !args.patternViewport.isEmpty() && !args.pattern->pixmap.size().isEmpty();
-	if (args.oxygenMaterial && !hasPattern && Oxygen::Material::HasBubbleOverride(config)
+	if (!args.selected && Oxygen::Material::HasBubbleOverride(config)
 		&& !args.geometry.isEmpty()) {
 		// Do not change global radius helpers: upstream media masks and
 		// geometry caches are used by many other paint paths.
-		const auto useOriginalRadius = !Oxygen::Material::HasStyle(config)
-			&& config.bubbleRadius == Oxygen::ThemeConfig().bubbleRadius;
+		const auto useOriginalRadius = !args.oxygenMaterial
+			|| (!Oxygen::Material::HasStyle(config)
+				&& config.bubbleRadius == Oxygen::ThemeConfig().bubbleRadius);
 		const auto large = useOriginalRadius
 			? BubbleRadiusLarge() : config.bubbleRadius;
 		const auto small = useOriginalRadius
@@ -301,7 +301,7 @@ void PaintSolidBubble(QPainter &p, const SimpleBubble &args) {
 			p.fillPath(geometry.shadow, shadowColor);
 		}
 		p.fillPath(geometry.body, color);
-		if (config.border > 0 && !args.selected) {
+		if (config.border > 0 && args.oxygenMaterial) {
 			p.save();
 			p.setClipPath(geometry.body, Qt::IntersectClip);
 			auto edge = config.accent;
@@ -499,7 +499,8 @@ void PaintBubble(QPainter &p, const BubbleWithGaps &args) {
 			const auto &st = simple.st->messageStyle(
 				simple.outbg,
 				simple.selected);
-			const auto color = st.msgBg->c;
+			const auto color = Oxygen::Runtime::BubbleColor(
+				st.msgBg->c, st.historyTextFg->c, simple.outbg, simple.selected);
 			if (solidCache.size() != mask.size() || solidColor != color) {
 				if (solidCache.size() != mask.size()) {
 					solidCache = QImage(
