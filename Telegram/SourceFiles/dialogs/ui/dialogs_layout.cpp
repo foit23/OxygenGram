@@ -480,7 +480,7 @@ void PaintRow(
 
 	auto bg = (context.active || context.selected)
 		? Oxygen::Runtime::RowBrush(context.active)
-		: context.currentBg;
+		: static_cast<const QBrush &>(context.currentBg);
 	auto swipeTranslation = 0.;
 	auto swipeMirrored = false;
 	if (history
@@ -1469,7 +1469,7 @@ void PaintCollapsedRow(
 		const PaintContext &context) {
 	p.fillRect(
 		QRect{ 0, 0, context.width, st::dialogsImportantBarHeight },
-		context.selected ? Oxygen::Runtime::RowBrush(false) : context.currentBg);
+		context.selected ? Oxygen::Runtime::RowBrush(false) : static_cast<const QBrush &>(context.currentBg));
 
 	row.paintRipple(p, 0, 0, context.width);
 
